@@ -72,15 +72,15 @@ The [`skills` CLI](https://github.com/vercel-labs/skills) installs a skill from 
 folder for the agents it finds on your machine:
 
 ```bash
-npx skills add YOUR_GITHUB_USER/lesson-stage            # into the current project
-npx skills add YOUR_GITHUB_USER/lesson-stage -g         # for your user, in every project
-npx skills add YOUR_GITHUB_USER/lesson-stage -a codex   # only for one agent
+npx skills add kieetnvt/lesson-stage            # into the current project
+npx skills add kieetnvt/lesson-stage -g         # for your user, in every project
+npx skills add kieetnvt/lesson-stage -a codex   # only for one agent
 ```
 
 ### Claude Code plugin
 
 ```text
-/plugin marketplace add YOUR_GITHUB_USER/lesson-stage
+/plugin marketplace add kieetnvt/lesson-stage
 /plugin install lesson-stage@lesson-stage
 ```
 
@@ -89,7 +89,7 @@ npx skills add YOUR_GITHUB_USER/lesson-stage -a codex   # only for one agent
 A skill is just the `skills/lesson-stage/` folder. Clone the repository once:
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/lesson-stage.git
+git clone https://github.com/kieetnvt/lesson-stage.git
 ```
 
 then copy that folder to where your agent looks for skills:
@@ -354,14 +354,14 @@ Cách nhanh nhất, dùng cho mọi agent (CLI [`skills`](https://github.com/ver
 đúng thư mục của các agent có trên máy):
 
 ```bash
-npx skills add YOUR_GITHUB_USER/lesson-stage        # cho dự án hiện tại
-npx skills add YOUR_GITHUB_USER/lesson-stage -g     # cho mọi dự án của bạn
+npx skills add kieetnvt/lesson-stage        # cho dự án hiện tại
+npx skills add kieetnvt/lesson-stage -g     # cho mọi dự án của bạn
 ```
 
 Claude Code còn có thể cài dạng plugin:
 
 ```text
-/plugin marketplace add YOUR_GITHUB_USER/lesson-stage
+/plugin marketplace add kieetnvt/lesson-stage
 /plugin install lesson-stage@lesson-stage
 ```
 
