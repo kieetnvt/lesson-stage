@@ -207,27 +207,87 @@ my-course/
 └── course.js    # everything about your course
 ```
 
-A lesson in `course.js`:
+Here is one complete lesson. It draws three boxes (browser → CDN edge → origin), shows three metric
+cards, and has two steps: a cache **miss** (slow) and then a cache **hit** (fast). The comments say which
+part of the page each key controls.
 
 ```js
-const {N,pre,tbl}=LessonKit;
-const L={};
-L['cache-basics']={t:'Why the second visit is fast', d:'Follow one image request through a CDN edge.',
- min:6, lv:'Beginner',
- n:{user:N(90,300,'Browser','visitor','client',130), edge:N(380,300,'CDN edge','cache','api'),
-    origin:N(650,300,'Origin','your server','api')},
- M:['Edge','Origin','User waits'],
- learn:['What a cache miss costs','What a hit saves'],
- s:[
-  {s:'Miss', g:'PROBLEM', t:'A cold cache misses', e:[['user','edge','GET /logo.png'],['edge','origin','miss']],
-   f:[['user','edge','req'],['edge','origin','req',1],['origin','edge','res',2],['edge','user','res',3]],
-   m:['miss','200 · 380 ms','420 ms'], b:'<p>The edge has never seen the file, so it asks the origin.</p>'},
-  {s:'Hit', g:'FIX', t:'The next visitor gets a hit', f:[['user','edge','req'],['edge','user','res',1,'HIT']],
-   m:['hit','idle','18 ms'], b:'<p>Served from the edge.</p>', k:'Hits are fast for users and free for your servers.'}
- ]};
-window.COURSE={id:'cdn', title:'CDN caching', brand:{text:'CDN',mark:'Caching'}, lang:'en', langs:['en'],
- modules:[{id:'m1', t:'Basics', c:'#e8a33a', ls:['cache-basics']}], lessons:L};
+// Helpers: N() makes a diagram node, pre() a code block, tbl() a table
+const {N, pre, tbl} = LessonKit;
+const L = {};   // all lessons, keyed by id (also the URL: #cache-basics)
+
+L['cache-basics'] = {
+  t: 'Why the second visit is fast',                  // lesson title
+  d: 'Follow one image request through a CDN edge.',  // one-line description
+  min: 6,                                             // "6 min" chip
+  lv: 'Beginner',                                     // level chip
+
+  // Diagram boxes on a 1000 × 560 canvas:
+  //   N(x, y, label, small label, kind, width)
+  n: {
+    user:   N(90,  300, 'Browser',  'visitor',     'client', 130),
+    edge:   N(380, 300, 'CDN edge', 'cache',       'api'),
+    origin: N(650, 300, 'Origin',   'your server', 'api'),
+  },
+
+  M: ['Edge', 'Origin', 'User waits'],     // metric cards above the diagram
+  learn: ['What a cache miss costs',       // "You'll learn" checklist
+          'What a hit saves'],
+
+  s: [                                     // the steps, shown one at a time
+    {
+      s: 'Miss',                           // label under the step dot
+      g: 'PROBLEM',                        // PROBLEM IDEA FIX DEMO RECAP
+      t: 'A cold cache misses',            // step title in the card
+      e: [                                 // arrows: [from, to, label]
+        ['user', 'edge', 'GET /logo.png'],
+        ['edge', 'origin', 'miss'],
+      ],
+      f: [                        // moving dots: [from, to, colour, delay s]
+        ['user', 'edge', 'req'],
+        ['edge', 'origin', 'req', 1],
+        ['origin', 'edge', 'res', 2],
+        ['edge', 'user', 'res', 3],
+      ],
+      m: ['miss', '200 · 380 ms', '420 ms'],   // values for the metric cards
+      // explanation in the step card (HTML)
+      b: '<p>The edge has never seen the file, so it asks the origin.</p>',
+    },
+    {
+      s: 'Hit',
+      g: 'FIX',
+      t: 'The next visitor gets a hit',
+      // boxes and arrows carry over from the last step; only dots change
+      f: [
+        ['user', 'edge', 'req'],
+        ['edge', 'user', 'res', 1, 'HIT'],   // 5th value: text on the dot
+      ],
+      m: ['hit', 'idle', '18 ms'],
+      b: '<p>Served from the edge.</p>',
+      // "Key idea" box
+      k: 'Hits are fast for users and free for your servers.',
+    },
+  ],
+};
+
+// The course itself: header, language, module list
+window.COURSE = {
+  id: 'cdn',                               // prefix for saved progress
+  title: 'CDN caching',                    // browser tab title
+  brand: {text: 'CDN', mark: 'Caching'},   // header, 2nd word highlighted
+  lang: 'en',
+  langs: ['en'],
+  modules: [
+    // c = folder colour, ls = lesson ids in order
+    {id: 'm1', t: 'Basics', c: '#e8a33a', ls: ['cache-basics']},
+  ],
+  lessons: L,
+};
 ```
+
+Dot colours: `req` orange (request), `res` green (response or ack), `evt` violet (event), `err` red
+(failure: the dot stops part way and fades). Node kinds include `client`, `api`, `db`, `ext`,
+`exchange`, `queue`, `log`, `consumer` and `dlq`; each has its own shape and colour.
 
 Full reference: [course format](skills/lesson-stage/references/course-format.md) ·
 [diagram layout](skills/lesson-stage/references/diagram-layout.md) ·
