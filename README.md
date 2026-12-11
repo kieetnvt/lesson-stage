@@ -1,17 +1,42 @@
 # lesson-stage
 
-A Claude skill that turns slides, docs or training notes into an **interactive, step-by-step course
-website**: a course tree, a live diagram where requests and messages travel between nodes, and a step
-card that explains each moment. Warm paper, monospace type, ink outlines with small pop shadows.
+An [Agent Skill](https://agentskills.io/) that turns slides, docs or training notes into an
+**interactive, step-by-step course website**: a course tree, a live diagram where requests and messages
+travel between nodes, and a step card that explains each moment. Warm paper, monospace type, ink
+outlines with small pop shadows.
 
-![Lesson view: course tree, animated diagram stage and step card](docs/preview-light.png)
+Works with any agent that reads the open `SKILL.md` format: **Claude Code, OpenAI Codex, GitHub Copilot
+(VS Code), Cursor, Gemini CLI** and others. Nothing in the skill is tied to one vendor: the instructions
+are plain Markdown, the course engine is plain HTML and JavaScript, and the helper scripts need only
+Node.js.
 
-<p>
-  <img src="docs/preview-dark.png" alt="Dark theme" width="68%">
-  <img src="docs/preview-mobile.png" alt="Phone layout" width="24%">
-</p>
+![Lesson view: course tree, animated diagram stage with metric cards, step card and checklist](docs/preview-light.png)
 
-<img src="docs/preview-language.png" alt="Language picker with 22 languages in two columns" width="68%">
+<table>
+  <tr>
+    <td width="72%"><img src="docs/preview-dark.png" alt="Dark theme: exchanges lesson, fanout step"></td>
+    <td width="28%"><img src="docs/preview-mobile.png" alt="Phone layout"></td>
+  </tr>
+  <tr>
+    <td><sub>Dark theme</sub></td>
+    <td><sub>Phone</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/preview-vi.png" alt="Vietnamese: failure-mode lesson with a crashed consumer" width="49%">
+      <img src="docs/preview-language.png" alt="Language picker open" width="49%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2"><sub>Translated course (Vietnamese) · language picker</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/preview-demos.png" alt="Demos page: runnable commands with Copy buttons"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><sub>Extra page: runnable demo commands with Copy buttons</sub></td>
+  </tr>
+</table>
 
 Open the example course locally: [`examples/eda-rabbitmq/index.html`](examples/eda-rabbitmq/index.html)
 (11 lessons on event-driven architecture with RabbitMQ, English and Vietnamese).
@@ -32,29 +57,60 @@ Open the example course locally: [`examples/eda-rabbitmq/index.html`](examples/e
 - **No build step**: `index.html` + `course.js` open straight from disk. A bundler makes one
   self-contained HTML file to share.
 
-The skill tells Claude how to plan lessons from your material (problem → idea → fix → recap), how to lay
-out diagrams so labels never collide, and how to check the result with a validator.
+The skill tells your agent how to plan lessons from your material (problem → idea → fix → recap), how
+to lay out diagrams so labels never collide, and how to check the result with a validator.
 
 ## Install
 
-### Claude Code (plugin marketplace)
+**Requirements**: Node.js 18 or newer for the validator and bundler. The finished course needs only a
+browser (it loads JetBrains Mono from Google Fonts and falls back to the system monospace font
+offline).
+
+### Any agent, one command
+
+The [`skills` CLI](https://github.com/vercel-labs/skills) installs a skill from GitHub into the right
+folder for the agents it finds on your machine:
+
+```bash
+npx skills add YOUR_GITHUB_USER/lesson-stage            # into the current project
+npx skills add YOUR_GITHUB_USER/lesson-stage -g         # for your user, in every project
+npx skills add YOUR_GITHUB_USER/lesson-stage -a codex   # only for one agent
+```
+
+### Claude Code plugin
 
 ```text
 /plugin marketplace add YOUR_GITHUB_USER/lesson-stage
 /plugin install lesson-stage@lesson-stage
 ```
 
-Restart Claude Code if the skill does not show up in `/skills` right away.
+### Copy the folder by hand
 
-### Claude Code (copy the skill)
+A skill is just the `skills/lesson-stage/` folder. Clone the repository once:
 
 ```bash
 git clone https://github.com/YOUR_GITHUB_USER/lesson-stage.git
-# for you, in every project
-cp -R lesson-stage/skills/lesson-stage ~/.claude/skills/
-# or only for one project
-mkdir -p .claude/skills && cp -R lesson-stage/skills/lesson-stage .claude/skills/
 ```
+
+then copy that folder to where your agent looks for skills:
+
+| Agent | For you (every project) | For one project |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| OpenAI Codex | `~/.codex/skills/` | `.agents/skills/` |
+| GitHub Copilot (VS Code, CLI) | `~/.copilot/skills/` | `.github/skills/` (also reads `.claude/skills/`, `.agents/skills/`) |
+| Cursor | `~/.cursor/skills/` | `.cursor/skills/` or `.agents/skills/` |
+| Gemini CLI | `~/.gemini/skills/` | `.gemini/skills/` |
+| Other Agent Skills clients | see the client's docs | usually `.agents/skills/` |
+
+For example, for Codex:
+
+```bash
+mkdir -p ~/.codex/skills && cp -R lesson-stage/skills/lesson-stage ~/.codex/skills/
+```
+
+Restart the agent after copying if it does not pick the skill up. Skill folders are a young convention
+and tools still move them now and then; if a path above stops working, check your tool's skills docs.
 
 ### Claude apps (claude.ai, desktop)
 
@@ -65,34 +121,21 @@ Skills, if your plan and organisation allow custom skills):
 cd lesson-stage/skills && zip -r lesson-stage.zip lesson-stage
 ```
 
-**Requirements**: Node.js 18 or newer to run the validator and bundler. The course itself needs only a
-browser (it loads JetBrains Mono from Google Fonts and falls back to the system monospace font offline).
+### Agents without skill support
+
+Point the agent at the instructions directly. They are self-contained:
+
+> Read `path/to/lesson-stage/skills/lesson-stage/SKILL.md` and follow it to turn `slides.pdf` into an
+> interactive course.
+
+Or add one line to your project's `AGENTS.md`: *"To build interactive course sites, follow
+`tools/lesson-stage/skills/lesson-stage/SKILL.md`."*
 
 ## Use it
 
-There are three ways to start the skill. All of them run the same workflow.
+### 1. Just describe the task (every agent)
 
-### 1. Call it by name (Claude Code)
-
-Type the skill as a slash command, followed by what you want:
-
-```text
-/lesson-stage Turn @slides/eda-course.pdf and @demo/ into an interactive course, English and Vietnamese
-```
-
-The command name depends on how you installed it:
-
-| Installed with | Command |
-|---|---|
-| copy to `~/.claude/skills/` or `.claude/skills/` | `/lesson-stage` |
-| `/plugin install` | `/lesson-stage:lesson-stage` (plugin skills are prefixed with the plugin name) |
-
-Type `/lesson` and pick it from the autocomplete list if you are not sure which one you have. Running
-`/skills` lists every installed skill.
-
-### 2. Just describe the task (Claude Code and Claude apps)
-
-You don't have to name the skill. Claude loads it on its own when a request fits, for example:
+You don't have to name the skill. Agents that support skills load it when a request fits:
 
 > Turn `eda-course.pdf` and the `demo/` folder into an interactive course site, English and
 > Vietnamese.
@@ -103,14 +146,30 @@ You don't have to name the skill. Claude loads it on its own when a request fits
 > I'm running a 2-hour workshop on Kafka consumer groups. Build the step-by-step lesson site from
 > these notes.
 
-### 3. Name it in the Claude apps
+### 2. Call it by name
 
-In claude.ai or the desktop app (after uploading the zip), attach your files and say
-"Use the lesson-stage skill to …".
+When you want to be sure the skill is used, name it:
+
+| Agent | How to call it |
+|---|---|
+| Claude Code (copied skill) | `/lesson-stage <request>` |
+| Claude Code (plugin) | `/lesson-stage:lesson-stage <request>` (plugin skills are prefixed with the plugin name) |
+| OpenAI Codex | `$lesson-stage <request>` |
+| GitHub Copilot in VS Code | `/lesson-stage <request>` in chat |
+| Cursor, Gemini CLI, others | "Use the lesson-stage skill to …" |
+| Claude apps | attach your files and say "Use the lesson-stage skill to …" |
+
+Not sure what is installed? `/skills` lists skills in Claude Code, Copilot and Gemini CLI.
+
+Example:
+
+```text
+/lesson-stage Turn @slides/eda-course.pdf and @demo/ into an interactive course, English and Vietnamese
+```
 
 ### What to include in your request
 
-| Tell Claude | Why |
+| Tell the agent | Why |
 |---|---|
 | The source: `@file.pdf`, `@docs/`, `@demo/`, pasted notes | Lessons, numbers and demo commands come from it |
 | The audience and level | Sets the depth and the step tags (beginner vs advanced) |
@@ -121,21 +180,21 @@ In claude.ai or the desktop app (after uploading the zip), attach your files and
 
 ### What happens
 
-1. Claude reads all of the material and proposes modules → lessons → steps (it asks before building
-   when the course is large).
+1. The agent reads all of the material and proposes modules → lessons → steps (it asks before
+   building when the course is large).
 2. It copies the template into the course folder and writes `course.js`.
 3. It runs the validator and fixes errors and layout warnings.
-4. It checks the page in a browser when one is available.
+4. It checks the page in a browser when it has one.
 5. It tells you where `index.html` is. Open it straight from disk; no server needed.
 
 ### Follow-ups that work well
 
 ```text
-/lesson-stage add a lesson on retries with exponential backoff to module 5
-/lesson-stage translate the course into Japanese
-/lesson-stage bundle the course into one HTML file I can email
-/lesson-stage the "Fanout" step is too dense, split it into two steps
-/lesson-stage change the header badge to "Platform team · 12 Dec 2026"
+add a lesson on retries with exponential backoff to module 5
+translate the course into Japanese
+bundle the course into one HTML file I can email
+the "Fanout" step is too dense, split it into two steps
+change the header badge to "Platform team · 12 Dec 2026"
 ```
 
 ## Write or edit a course by hand
@@ -187,9 +246,9 @@ labels wider than their node, edge labels with no room, overlapping nodes and a 
 ## Repository layout
 
 ```text
-.claude-plugin/              plugin + marketplace manifests (for /plugin install)
+.claude-plugin/              Claude Code plugin + marketplace manifests (for /plugin install)
 skills/lesson-stage/
-├── SKILL.md                 what Claude reads: workflow, lesson planning, quality bar
+├── SKILL.md                 what the agent reads: workflow, lesson planning, quality bar
 ├── references/              course format, diagram layout, design language
 ├── assets/template/         engine (index.html) + starter course.js
 └── scripts/                 validate.mjs, bundle.mjs
@@ -218,58 +277,83 @@ site.
 
 ## Tiếng Việt
 
-**lesson-stage** là một skill cho Claude, biến slide, tài liệu hay ghi chú training thành **website khoá
-học tương tác từng bước**. Trang có danh sách bài học, sơ đồ động thể hiện request và message chạy giữa
-các thành phần, và thẻ giải thích cho từng bước. Giao diện nền giấy, font monospace, viền mực và bóng đổ
-lệch.
+**lesson-stage** là một [Agent Skill](https://agentskills.io/) biến slide, tài liệu hay ghi chú training
+thành **website khoá học tương tác từng bước**. Trang có danh sách bài học, sơ đồ động thể hiện request
+và message chạy giữa các thành phần, và thẻ giải thích cho từng bước. Giao diện nền giấy, font
+monospace, viền mực và bóng đổ lệch.
 
-**Cài đặt trong Claude Code**
+Skill dùng được với mọi agent đọc định dạng mở `SKILL.md`: **Claude Code, OpenAI Codex, GitHub Copilot
+(VS Code), Cursor, Gemini CLI** và các agent khác. Phần hướng dẫn là Markdown thuần, engine là HTML và
+JavaScript thuần, script chỉ cần Node.js, nên không phụ thuộc nhà cung cấp nào.
+
+![Khoá học ở chế độ tiếng Việt](docs/preview-vi.png)
+
+**Cài đặt**
+
+Cách nhanh nhất, dùng cho mọi agent (CLI [`skills`](https://github.com/vercel-labs/skills) tự chép vào
+đúng thư mục của các agent có trên máy):
+
+```bash
+npx skills add YOUR_GITHUB_USER/lesson-stage        # cho dự án hiện tại
+npx skills add YOUR_GITHUB_USER/lesson-stage -g     # cho mọi dự án của bạn
+```
+
+Claude Code còn có thể cài dạng plugin:
 
 ```text
 /plugin marketplace add YOUR_GITHUB_USER/lesson-stage
 /plugin install lesson-stage@lesson-stage
 ```
 
-Hoặc chép thư mục skill vào máy:
+Hoặc tự chép thư mục `skills/lesson-stage/` vào nơi agent tìm skill:
 
-```bash
-git clone https://github.com/YOUR_GITHUB_USER/lesson-stage.git
-cp -R lesson-stage/skills/lesson-stage ~/.claude/skills/
-```
+| Agent | Dùng chung mọi dự án | Chỉ một dự án |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| OpenAI Codex | `~/.codex/skills/` | `.agents/skills/` |
+| GitHub Copilot | `~/.copilot/skills/` | `.github/skills/` |
+| Cursor | `~/.cursor/skills/` | `.cursor/skills/` hoặc `.agents/skills/` |
+| Gemini CLI | `~/.gemini/skills/` | `.gemini/skills/` |
+
+Agent chưa hỗ trợ skill: bảo agent đọc `skills/lesson-stage/SKILL.md` và làm theo, hoặc thêm một dòng
+trỏ tới file đó vào `AGENTS.md` của dự án.
 
 **Cách dùng**
 
-1. **Gọi trực tiếp bằng lệnh slash** trong Claude Code, kèm yêu cầu:
+1. **Chỉ cần mô tả việc cần làm**, không cần gọi tên skill. Ví dụ: *"Làm trang giải thích tương tác cách
+   hệ thống checkout gọi payment provider, có một bài về retry và một bài về webhook."* Agent tự nạp
+   skill khi yêu cầu phù hợp.
+
+2. **Gọi đích danh** khi muốn chắc chắn skill được dùng:
+
+   | Agent | Cách gọi |
+   |---|---|
+   | Claude Code (chép thư mục) | `/lesson-stage <yêu cầu>` |
+   | Claude Code (cài plugin) | `/lesson-stage:lesson-stage <yêu cầu>` |
+   | OpenAI Codex | `$lesson-stage <yêu cầu>` |
+   | GitHub Copilot trong VS Code | `/lesson-stage <yêu cầu>` |
+   | Cursor, Gemini CLI, agent khác, app Claude | *"Dùng skill lesson-stage để …"* |
+
+   Ví dụ:
 
    ```text
    /lesson-stage Biến @slides/course.pdf và @demo/ thành trang khoá học tương tác, có tiếng Anh và tiếng Việt
    ```
 
-   Nếu cài bằng `/plugin install` thì lệnh là `/lesson-stage:lesson-stage`, vì skill của plugin có tiền
-   tố là tên plugin. Gõ `/lesson` rồi chọn trong danh sách gợi ý nếu không chắc; `/skills` liệt kê mọi
-   skill đã cài.
-
-2. **Chỉ cần mô tả việc cần làm**, không cần gọi tên skill. Ví dụ: *"Làm trang giải thích tương tác cách
-   hệ thống checkout gọi payment provider, có một bài về retry và một bài về webhook."* Claude tự nạp
-   skill khi yêu cầu phù hợp.
-
-3. **Trong app Claude** (claude.ai, desktop) sau khi upload file zip: đính kèm tài liệu và nói *"Dùng
-   skill lesson-stage để …"*.
-
 Nên nói rõ trong yêu cầu: tài liệu nguồn (`@file.pdf`, `@demo/`), đối tượng và trình độ người học, các
 ngôn ngữ cần có, thư mục lưu kết quả, thông tin cho header (tên đơn vị, ngày, thời lượng) và các trang
 phụ (demo, tra cứu nhanh).
 
-Claude sẽ đọc toàn bộ tài liệu, đề xuất dàn ý module → bài → bước, tạo thư mục khoá học, viết
+Agent sẽ đọc toàn bộ tài liệu, đề xuất dàn ý module → bài → bước, tạo thư mục khoá học, viết
 `course.js`, chạy validator, kiểm tra trên trình duyệt nếu có, rồi báo đường dẫn file.
 
-Một số lệnh tiếp theo hay dùng:
+Một số yêu cầu tiếp theo hay dùng:
 
 ```text
-/lesson-stage thêm bài về retry với exponential backoff vào module 5
-/lesson-stage dịch khoá học sang tiếng Nhật
-/lesson-stage gộp khoá học thành một file HTML để gửi email
-/lesson-stage bước "Fanout" dài quá, tách thành hai bước
+thêm bài về retry với exponential backoff vào module 5
+dịch khoá học sang tiếng Nhật
+gộp khoá học thành một file HTML để gửi email
+bước "Fanout" dài quá, tách thành hai bước
 ```
 
 Mỗi khoá học gồm hai file: `index.html` (engine, không cần sửa) và `course.js` (toàn bộ nội dung). Mở

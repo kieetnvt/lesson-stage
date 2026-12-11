@@ -177,6 +177,7 @@ th{font-weight:700;background:var(--card2)}
 .box .sub{color:var(--muted);margin:0 0 8px}
 .box.wide{grid-column:1/-1}
 .pre{position:relative}
+.pre pre{padding-top:42px}
 .pre .cp{position:absolute;top:6px;right:6px;min-height:30px;padding:0 10px;font-size:12px;border:1.2px solid var(--ink);border-radius:7px;background:var(--sheet);box-shadow:var(--pop)}
 .kv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .kv span{padding:2px 8px;border:1.2px solid var(--line2);border-radius:7px;background:var(--card);font-size:12.5px}
@@ -504,7 +505,7 @@ const VI={mods:{m1:'Nền tảng',m2:'Message queue',m3:'RabbitMQ',m4:'Demo tr�
  {s:'DLQ',t:'nack không requeue: vào dead-letter',b:'<p>Message không bao giờ xử lý được (JSON hỏng, thiếu dữ liệu) không được lặp mãi. <code>ch.nack(msg, false, false)</code> từ chối mà không requeue, và dead-letter exchange của queue chuyển nó vào DLQ để kiểm tra.</p><p><code>nack(msg, false, true)</code> đưa message trở lại queue: cẩn thận, đó là vòng lặp nóng.</p>'},
  {s:'Prefetch',t:'Prefetch: chia việc công bằng',b:'<p><code>await ch.prefetch(5)</code> giới hạn số message unacked mà mỗi consumer giữ. Broker ngừng gửi khi đủ 5, và message tiếp theo đi tới consumer nào ack trước.</p><p>Không giới hạn thì một consumer có thể ôm hết. <code>1</code> công bằng nhất nhưng chậm. 5 đến 50 là khoảng hợp lý cho việc nặng I/O.</p>'},
  {s:'Restart',t:'Message có sống sót khi broker restart?',b:tbl(['Exchange','Queue','Message','Sau restart'],[['durable','durable','persistent','còn nguyên'],['durable','durable','transient','queue rỗng, không báo lỗi'],['durable','transient','persistent','queue bị xoá'],['transient','durable','persistent','mất binding, publish mới bị bỏ']])+'<p><strong>Durable</strong>: định nghĩa còn sau restart. <strong>Persistent</strong>: nội dung được ghi xuống đĩa. amqplib mặc định <code>persistent: false</code>, nên luôn phải đặt. Quorum queue luôn durable.</p>'}]},
-'order-demo':{t:'Order events, chạy thật',d:'Demo trong buổi học: một topic exchange, mỗi service một durable queue, hai worker email dùng chung một queue.',M:['email','notification','analytics'],
+'order-demo':{t:'Order events, chạy thật',d:'Demo trong buổi training: một topic exchange, mỗi service một durable queue, hai worker email dùng chung một queue.',M:['email','notification','analytics'],
  learn:['Chạy RabbitMQ bằng Docker Compose và Management UI','Event envelope JSON với ack thủ công','Competing consumers trong một service','Topic routing giữa các service','Một service tạm tắt mà không mất event'],
  s:[{s:'Chuẩn bị',t:'Khởi động broker và bốn consumer',b:pre('npm run infra:up\ncd order_events_demo\nnode receive_order_events.js email order.created   # T1\nnode receive_order_events.js email order.created   # T2\nnode receive_order_events.js notification "order.*" # T3\nnode receive_order_events.js analytics "#"          # T4')+'<p>Mỗi service tạo một quorum queue durable tên <code>order_events.&lt;service&gt;</code>, bind với pattern của mình và đặt <code>prefetch(1)</code>.</p>'},
  {s:'Created ×4',t:'Gửi order.created bốn lần',b:'<p>Hai instance email <strong>chia nhau</strong> xử lý, mỗi bên khoảng hai event. Notification và analytics <strong>mỗi bên nhận đủ bốn</strong>: mỗi service một bản copy.</p>',k:'Pub/Sub giữa các service, competing consumers trong một service.'},
@@ -535,7 +536,7 @@ const VI={mods:{m1:'Nền tảng',m2:'Message queue',m3:'RabbitMQ',m4:'Demo tr�
  {s:'Không consumer',t:'Số consumer trên queue = 0',b:'<p>Worker đã chết hoặc deploy bị lỗi. Không có gì được xử lý, và cũng chẳng có lỗi nào báo ra. Cảnh báo ngay khi số này về 0.</p>'},
  {s:'DLQ',t:'Độ sâu DLQ > 0',b:'<p>Mỗi message trong DLQ là một lỗi vĩnh viễn cần có người xem. Cảnh báo khi có bất kỳ message nào, và theo dõi tỉ lệ giao lại tăng đột biến: dấu hiệu của crash và timeout.</p>'},
  {s:'Danh sách',t:'Cần theo dõi và cảnh báo gì',b:tbl(['Chỉ số','Ví dụ alert'],[['Độ sâu queue (Ready)','> 1 000 trong 5 phút'],['Tuổi message cũ nhất','> 2 phút'],['Unacked','đứng yên ở mức cao'],['Consumer trên mỗi queue','= 0'],['Độ sâu DLQ','> 0'],['Tỉ lệ giao lại','tăng đột biến'],['Memory / disk alarm','bất kỳ']])+'<p>Trong ứng dụng: log <code>messageId</code> và <code>correlationId</code> ở mọi bước, trace bằng OpenTelemetry, và đếm lỗi theo nguyên nhân.</p>'}]},
-'takeaways':{t:'Những điều cần nhớ',d:'Toàn bộ buổi học trong mười dòng, và cách làm nào hợp với bài toán nào.',M:['Pattern','Đảm bảo','Phản hồi'],
+'takeaways':{t:'Những điều cần nhớ',d:'Toàn bộ buổi training trong mười dòng, và cách làm nào hợp với bài toán nào.',M:['Pattern','Đảm bảo','Phản hồi'],
  learn:['Mười khái niệm cốt lõi','Trade-off kiến trúc cho các tình huống thực tế'],
  s:[{s:'1–5',t:'Khái niệm 1 đến 5',b:'<ol><li><strong>Event</strong> là sự thật ở thì quá khứ; producer không biết consumer.</li><li><strong>Async</strong> cho tác vụ phụ, <strong>sync</strong> khi cần câu trả lời ngay.</li><li><strong>Work queue</strong>: một trong N worker. <strong>Pub/Sub</strong>: mọi subscriber.</li><li><strong>Queue</strong> xoá khi ack; <strong>log</strong> lưu lại và replay được.</li><li>RabbitMQ: producer → <strong>exchange</strong> → <strong>binding</strong> → <strong>queue</strong> → consumer.</li></ol>'},
  {s:'6–10',t:'Khái niệm 6 đến 10',b:'<ol start="6"><li><strong>direct</strong> = khớp chính xác, <strong>fanout</strong> = tất cả, <strong>topic</strong> = pattern <code>*</code> / <code>#</code>.</li><li><strong>Confirm</strong> (broker đã nhận) ≠ <strong>ack</strong> (consumer đã xử lý xong).</li><li>Durable + persistent + confirm (+ quorum) để sống sót qua restart.</li><li><strong>Retry có giới hạn</strong> kèm backoff, sau đó vào <strong>DLQ</strong>, và theo dõi nó.</li><li><strong>At-least-once + idempotency</strong> = coi như đúng một lần.</li></ol>'},
@@ -567,9 +568,9 @@ const LIMITS_VI='<ul><li>Các demo chưa có retry, DLQ hay idempotency. Consume
 
 window.COURSE={
  id:'eda-rabbitmq',
- title:'EDA Course: Event-Driven Architecture with RabbitMQ',
- brand:{text:'EDA',mark:'Course',icon:'<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 4h14l6 11-6 11H8L2 15z" fill="var(--orange)" stroke="var(--ink)" stroke-width="1.8"/><circle cx="10" cy="15" r="2.4" fill="var(--ink)"/><path d="M13 15h8m-3-3 3 3-3 3" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/></svg>'},
- badge:{top:'Engineering course',bottom:'8 hours · Node.js'},
+ title:'EDA Training',
+ brand:{text:'EDA',mark:'Training'},
+ badge:{top:'Engineering training',bottom:'3 hours · Node.js'},
  footer:'Event-Driven Architecture with Message Queues · Node.js + amqplib + RabbitMQ 4',
  lang:'en',langs:['en','vi'],start:'why-async',
  modules:MODS,
@@ -577,18 +578,18 @@ window.COURSE={
  pages:[
   {id:'demos',icon:'terminal',label:'Demos',title:'Run the demos',
    intro:'The Node.js + RabbitMQ demos that go with the lessons. Each folder adds one concept on top of the previous one. Run every script from the <code>demo</code> folder.',
-   cards:[...DEMOS,{t:'Honest limitations',sub:'Say these out loud in the course.',b:LIMITS_EN,wide:1}]},
+   cards:[...DEMOS,{t:'Honest limitations',sub:'Say these out loud in the training.',b:LIMITS_EN,wide:1}]},
   {id:'cheatsheet',icon:'sheet',label:'Cheatsheet',title:'Cheatsheet',
    intro:'Everything you need on one page when you design a queue, review a consumer or get paged at night.',cards:CHEATS}
  ],
  i18n:{vi:{
-  badge:{top:'Khóa học kỹ thuật',bottom:'8 giờ · Node.js'},
+  badge:{top:'Training kỹ thuật',bottom:'3 giờ · Node.js'},
   footer:'Event-Driven Architecture với Message Queue · Node.js + amqplib + RabbitMQ 4',
   modules:VI.mods,
   lessons:VI.L,
   pages:{
    demos:{label:'Demo',title:'Chạy các demo',intro:'Các demo Node.js + RabbitMQ đi kèm bài học. Mỗi thư mục thêm một khái niệm dựa trên thư mục trước. Chạy mọi script từ thư mục <code>demo</code>.',
-    cards:[...VI.demos,{t:'Giới hạn cần nói rõ',sub:'Hãy nói rõ những điều này trong buổi học.',b:LIMITS_VI}]},
+    cards:[...VI.demos,{t:'Giới hạn cần nói rõ',sub:'Hãy nói rõ những điều này trong buổi training.',b:LIMITS_VI}]},
    cheatsheet:{label:'Tra cứu',title:'Tra cứu nhanh',intro:'Mọi thứ bạn cần trên một trang khi thiết kế queue, review consumer hay bị gọi dậy lúc nửa đêm.',cards:VI.cheats}
   }
  }}
