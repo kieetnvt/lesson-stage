@@ -1,0 +1,10 @@
+{
+  "name": "lesson-stage",
+  "version": "1.0.0",
+  "description": "Turn slides, docs or training notes into an interactive step-by-step course website with an animated diagram stage, course tree, step cards, demo and cheatsheet pages, in a warm-paper monospace style.",
+  "author": { "name": "YOUR_NAME", "url": "https://github.com/YOUR_GITHUB_USER" },
+  "homepage": "https://github.com/YOUR_GITHUB_USER/lesson-stage",
+  "repository": "https://github.com/YOUR_GITHUB_USER/lesson-stage",
+  "license": "MIT",
+  "keywords": ["course", "training", "explainer", "interactive", "diagram", "education", "skill"]
+}

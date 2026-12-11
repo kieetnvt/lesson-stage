@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* lesson-stage design language (see references/design-language.md)
+   IDEA an interactive lesson notebook: course tree | live diagram stage | step card you page through
+   COLOUR warm paper ground, ink outlines with offset pop shadows, pastel green / violet / orange / mint / sky tiles
+   TYPE JetBrains Mono throughout, 800 for titles
+   LAYOUT >1240px three columns; 900-1240 tree + stage with step card below; <900 one column: stage, step card, course */
+:root{color-scheme:light dark;
+--paper:light-dark(#f4ebe0,#0b0c11);--sheet:light-dark(#f9f2e8,#111318);--card:light-dark(#f8f0e6,#14161c);--card2:light-dark(#f2e8db,#0f1015);
+--line:light-dark(#ddd3c5,#262931);--line2:light-dark(#c6bbac,#3a3e48);--grid:light-dark(#e7ddcf,#181a20);
+--ink:light-dark(#1d1b18,#f2f3f5);--ink2:light-dark(#34302b,#d3d6dc);--muted:light-dark(#6f6961,#9a9da7);--drop:light-dark(#1d1b18,#000);
+--green:light-dark(#cfe3b2,#21401f);--green-ink:light-dark(#24521c,#a6d38b);--violet:light-dark(#e7ddf5,#2b2442);--violet-ink:light-dark(#5a43a6,#c3b3f0);
+--orange:light-dark(#fcdcbd,#432a16);--orange-ink:light-dark(#8a5208,#f0b072);--mint:light-dark(#dff0de,#163120);--sky:light-dark(#d6e5f6,#172a40);
+--sand:light-dark(#f6e6c9,#352a19);--rose:light-dark(#f8d5cf,#43201c);--red:light-dark(#b8342a,#f0857a);
+--p-req:light-dark(#e8913a,#f0a35e);--p-res:light-dark(#4f9e48,#7fc278);--p-evt:light-dark(#7c63d0,#a893f0);--p-err:light-dark(#e5534b,#f0706a);
+--pop:1.5px 2.5px 0 var(--drop);--font:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.6 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font:inherit;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 5px;overflow-wrap:anywhere}
+pre{margin:10px 0;padding:12px 14px;background:var(--card2);border:1.2px solid var(--line);border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.55}
+pre code{border:0;padding:0;background:none}
+a{color:var(--violet-ink)}
+:focus-visible{outline:2px solid var(--violet-ink);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1.3px solid var(--ink);border-radius:9px;background:var(--card);box-shadow:var(--pop);font-weight:700}
+.btn:hover{background:var(--sheet)}
+.btn:active{transform:translate(1px,1.5px);box-shadow:none}
+.btn.go{background:var(--green)}
+.btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* header */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 16px;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1.2px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.brand mark{background:var(--green);color:var(--ink);padding:0 4px;border-radius:3px}
+.nav{display:flex;gap:6px;margin-left:auto;margin-right:auto;flex-wrap:wrap}
+.nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:8px;border:1.3px solid transparent;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.nav a:hover{background:var(--card)}
+.nav a.on{background:var(--green);border-color:var(--ink);box-shadow:var(--pop);font-weight:700}
+.tools{display:flex;align-items:center;gap:10px}
+.search{position:relative}
+.search input{width:250px;height:40px;padding:0 12px 0 36px;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1.3px solid var(--line2);border-radius:9px}
+.search svg{position:absolute;left:11px;top:11px;color:var(--muted)}
+.results{position:absolute;right:0;top:46px;width:340px;max-height:60vh;overflow:auto;background:var(--sheet);border:1.3px solid var(--ink);border-radius:10px;box-shadow:var(--pop);padding:6px;display:none}
+.results.show{display:block}
+.results button{display:block;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:7px}
+.results button:hover,.results button:focus{background:var(--green)}
+.results small{display:block;color:var(--muted)}
+.langwrap{position:relative}
+.langbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1.3px solid var(--line2);border-radius:9px;background:var(--card);font-weight:700;font-size:14px;white-space:nowrap}
+.langbtn:hover{background:var(--sheet)}
+.langbtn[aria-expanded=true]{border-color:var(--ink);box-shadow:var(--pop)}
+.langbtn .chev2{width:14px;height:14px;transition:transform .15s}
+.langbtn[aria-expanded=true] .chev2{transform:rotate(180deg)}
+.langpanel{position:fixed;z-index:40;background:var(--sheet);border:1.5px solid var(--ink);border-radius:14px;box-shadow:3px 5px 0 var(--drop);padding:16px 18px 18px;max-height:calc(100svh - 96px);overflow:auto}
+.langhead{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:2px 6px 12px;margin-bottom:12px;border-bottom:1.2px solid var(--line)}
+.langgrid{display:grid;gap:6px 18px}
+.langopt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:9px 12px;border:1.3px solid transparent;border-radius:12px;background:none;text-align:left}
+.langopt:hover,.langopt:focus-visible{background:var(--card)}
+.langopt[aria-checked=true]{background:color-mix(in srgb,var(--green) 50%,var(--sheet));border-color:var(--ink);box-shadow:var(--pop)}
+.langopt .code{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1.3px solid var(--ink2);border-radius:9px;background:var(--sheet);font-weight:700;font-size:13.5px}
+.langopt[aria-checked=true] .code{background:var(--green);border-color:var(--ink)}
+.langopt .code svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.langopt b{display:block;font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
+.langopt small{display:block;font-size:13px;color:var(--muted);line-height:1.4}
+.iconbtn{width:40px;height:40px;display:grid;place-items:center;border:1.3px solid var(--line2);border-radius:9px;background:var(--card)}
+.badge{display:flex;flex-direction:column;line-height:1.2;font-size:12px;color:var(--muted);white-space:nowrap}
+.badge b{color:var(--ink);font-size:13px;background:var(--green);padding:0 4px;border-radius:3px}
+/* learn layout */
+.learn{display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:16px;padding:16px;align-items:start}
+.panel{background:var(--sheet);border:1.2px solid var(--line);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff40,0 10px 22px -18px #503c2359}
+.side{position:sticky;top:78px;padding:6px 8px 10px}
+.side summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 10px;font-weight:700;font-size:16px;cursor:pointer}
+.side summary::-webkit-details-marker{display:none}
+.side summary span{margin-left:auto;font-weight:400;font-size:13px;color:var(--muted)}
+.mod{margin:2px 0}
+.mod>button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 8px;border:0;background:none;border-radius:8px;text-align:left;font-weight:700;font-size:14.5px}
+.mod>button:hover{background:var(--card)}
+.mod>button .n{margin-left:auto;font-weight:400;font-size:12.5px;color:var(--muted)}
+.chev{transition:transform .15s}
+.mod.open .chev{transform:rotate(90deg)}
+.mod ul{list-style:none;margin:0 0 4px 22px;padding:0 0 0 12px;border-left:1.2px solid var(--line2);display:none}
+.mod.open ul{display:block}
+.mod li a{display:flex;align-items:center;gap:8px;padding:7px 10px;margin:3px 0;border-radius:8px;border:1.3px solid transparent;color:var(--ink);text-decoration:none;font-size:13.5px}
+.mod li a:hover{background:var(--card)}
+.mod li a.on{background:var(--green);border-color:var(--ink);box-shadow:var(--pop);font-weight:700}
+.mod li a.done svg{color:var(--green-ink)}
+.prog{margin:12px 4px 2px;padding:12px 14px;border:1.2px solid var(--line);border-radius:12px;background:var(--card)}
+.prog div{display:flex;justify-content:space-between;font-weight:700}
+.bar{height:8px;margin-top:8px;border:1.2px solid var(--ink);border-radius:6px;background:var(--paper);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-right:1.2px solid var(--ink)}
+.center{padding:18px 20px 20px}
+.crumb{color:var(--muted);font-size:13.5px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between;margin-top:4px}
+h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1.3px solid var(--ink);border-radius:999px;box-shadow:var(--pop);font-weight:700;font-size:13px;white-space:nowrap}
+.desc{margin:8px 0 14px;color:var(--muted)}
+.stage{border:1.2px solid var(--line);border-radius:12px;background-color:var(--card);background-image:repeating-linear-gradient(30deg,var(--grid) 0 1px,transparent 1px 30px),repeating-linear-gradient(-30deg,var(--grid) 0 1px,transparent 1px 30px);padding:14px}
+.bar2{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.mets{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.met{flex:1 1 104px;padding:7px 12px;background:var(--sheet);border:1.2px solid var(--line2);border-radius:9px}
+.met small{display:block;font-size:12px;color:var(--muted);white-space:nowrap}
+.met b{display:block;font-size:16px;white-space:nowrap}
+.met.hot{border-color:var(--ink);box-shadow:var(--pop)}
+.ctl{display:flex;gap:8px}
+.figwrap{overflow-x:auto;margin:6px -4px 0}
+.fig{position:relative;aspect-ratio:1000/560;min-width:660px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font-family:var(--font)}
+.nd>g{transform-box:fill-box;transform-origin:center}
+.nd.new>g{animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:50%;border:1.3px solid var(--ink)}
+.steps{margin-top:14px;padding:12px 14px}
+.steps header{display:flex;justify-content:space-between;font-weight:700;font-size:13.5px}
+.steps header span{color:var(--muted);font-weight:400}
+.track{position:relative;display:flex;overflow-x:auto;padding:12px 2px 4px;gap:0}
+.track button{flex:1 0 92px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;font-size:12.5px;color:var(--muted);position:relative}
+.track button::before{content:"";position:absolute;top:17px;left:-50%;right:50%;height:1.2px;background:var(--line2);z-index:0}
+.track button:first-child::before{display:none}
+.track b{position:relative;z-index:1;width:34px;height:34px;display:grid;place-items:center;border:1.3px solid var(--ink2);border-radius:50%;background:var(--sheet);color:var(--ink)}
+.track button.past b{background:var(--mint)}
+.track button.on b{background:var(--green);border-color:var(--ink);box-shadow:var(--pop)}
+.track button.on{color:var(--ink);font-weight:700}
+.right{display:grid;gap:16px;position:sticky;top:78px}
+.card{padding:18px 20px}
+.stephead{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.tag{padding:3px 10px;border:1.3px solid var(--ink);border-radius:8px;box-shadow:var(--pop);font-size:12px;font-weight:800}
+.tag.PROBLEM{background:var(--rose);color:var(--red)}
+.tag.IDEA{background:var(--violet);color:var(--violet-ink)}
+.tag.FIX{background:var(--green);color:var(--green-ink)}
+.tag.DEMO{background:var(--orange);color:var(--orange-ink)}
+.tag.RECAP{background:var(--mint);color:var(--green-ink)}
+.tag.STEP{background:var(--card)}
+.card h2{margin:12px 0 8px;font-size:21px;line-height:1.25;font-weight:800;text-wrap:balance}
+.body p{margin:0 0 10px}
+.body ul,.body ol{margin:0 0 10px;padding-left:20px}
+.body li{margin:4px 0}
+.key{display:flex;gap:12px;margin:12px 0 4px;padding:12px 14px;background:var(--violet);border:1.2px solid color-mix(in srgb,var(--violet-ink) 30%,transparent);border-radius:10px}
+.key small{display:block;font-weight:700;font-size:12px;color:var(--violet-ink)}
+.nav2{display:flex;gap:10px;margin-top:16px}
+.nav2 .go{flex:1;justify-content:space-between}
+.nav2 .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{margin-top:10px;font-size:12px;color:var(--muted);text-align:center}
+kbd{font:inherit;font-size:11.5px;border:1.2px solid var(--line2);border-radius:5px;padding:0 5px;background:var(--card)}
+.learnlist h3{margin:0 0 10px;font-size:14px}
+.learnlist label{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer}
+.learnlist input{appearance:none;flex:none;width:18px;height:18px;margin-top:2px;border:1.3px solid var(--ink2);border-radius:4px;background:var(--card);display:grid;place-items:center}
+.learnlist input:checked{background:var(--green);border-color:var(--ink)}
+.learnlist input:checked::after{content:"";width:8px;height:4px;border:solid var(--ink);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;background:var(--card2)}
+.tw{overflow-x:auto;margin:8px 0 10px;border:1.2px solid var(--line);border-radius:10px}
+.tw table th:first-child,.tw table td:first-child{padding-left:12px}
+/* demos + cheatsheet */
+.page{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+.page>h1{margin-bottom:6px}
+.page>.intro{color:var(--muted);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.box{padding:18px 20px}
+.box h2{margin:0 0 4px;font-size:18px;font-weight:800;display:flex;gap:10px;align-items:center}
+.box h2 .num{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1.3px solid var(--ink);border-radius:8px;box-shadow:var(--pop);font-size:13px}
+.box .sub{color:var(--muted);margin:0 0 8px}
+.box.wide{grid-column:1/-1}
+.pre{position:relative}
+.pre .cp{position:absolute;top:6px;right:6px;min-height:30px;padding:0 10px;font-size:12px;border:1.2px solid var(--ink);border-radius:7px;background:var(--sheet);box-shadow:var(--pop)}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.kv span{padding:2px 8px;border:1.2px solid var(--line2);border-radius:7px;background:var(--card);font-size:12.5px}
+.foot{padding:20px 16px 28px;text-align:center;color:var(--muted);font-size:12.5px}
+[hidden]{display:none!important}
+@media(max-width:1240px){.learn{grid-template-columns:250px minmax(0,1fr)}.right{grid-column:2;position:static;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.search input{width:190px}}
+@media(max-width:900px){.learn{grid-template-columns:minmax(0,1fr)}.side{position:static;order:3}.center{order:1}.right{grid-column:auto;order:2;grid-template-columns:minmax(0,1fr)}.badge{display:none}.search{display:none}.top{flex-wrap:wrap}.nav{margin:0;order:3;width:100%}.tools{margin-left:auto}}
+@media(max-width:600px){.learn{padding:10px 0;gap:12px}.panel{border-radius:0;border-left:0;border-right:0}.center{padding:16px}.nav a{padding:0 10px;font-size:14px}.bar2{flex-direction:column;align-items:stretch}.mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.met{min-width:0}.met small,.met b{overflow:hidden;text-overflow:ellipsis}.ctl .btn{flex:1;justify-content:center}.tw table{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.nd.new>g{animation:none}}
+
+</style>
+<script>
+/* Authoring helpers available to course.js as LessonKit.{N,pre,tbl} */
+window.LessonKit={
+ N:(x,y,l,s,k,w)=>({x,y,l,s,k,w}),
+ pre:t=>'<pre><code>'+String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</code></pre>',
+ tbl:(h,rows)=>'<div class="tw"><table><tr>'+h.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>'
+};
+</script>
+<script>
+/* Example course for lesson-stage: Event-Driven Architecture with RabbitMQ (English + Vietnamese).
+   Format: see skills/lesson-stage/references/course-format.md */
+const {N,pre,tbl}=LessonKit;
+
+const MODS=[
+ {id:'m1',t:'Foundations',c:'#e8a33a',ls:['why-async','events']},
+ {id:'m2',t:'Message queues',c:'#5fae57',ls:['queue-vs-pubsub','queue-vs-log']},
+ {id:'m3',t:'RabbitMQ',c:'#7c63d0',ls:['exchanges','lifecycle']},
+ {id:'m4',t:'Live demo',c:'#e8834d',ls:['order-demo']},
+ {id:'m5',t:'Reliability',c:'#2f86ce',ls:['failure-modes','idempotency','monitoring']},
+ {id:'m6',t:'Wrap-up',c:'#2a9d8f',ls:['takeaways']}
+];
+
+const L={};
+L['why-async']={t:'Why POST /orders takes 2.4 s',d:'Follow one checkout call, see where the time goes, then move the slow work off the request path.',min:10,lv:'Beginner',
+ n:{client:N(70,280,'Client','web / mobile','client',120),api:N(335,280,'Order API','','api',160),db:N(610,90,'Database','PostgreSQL','db'),broker:N(610,300,'orders.events','broker','exchange'),email:N(880,170,'Email','provider','ext'),push:N(880,320,'Push','service','ext'),analytics:N(880,470,'Analytics','new consumer','ext')},
+ M:['Database','Email','Push','User waits'],
+ learn:['Why a synchronous endpoint is as slow as everything it calls','How one failing dependency breaks the whole request','What 202 Accepted plus an event changes','How new consumers attach without touching the producer'],
+ s:[
+ {s:'Hit order',g:'PROBLEM',t:'Checkout feels slow',on:['client','api'],e:[['client','api','POST /orders']],f:[['client','api','req']],m:['—','—','—','waiting…'],
+  b:'<p>A customer taps <code>Place order</code>. The app sends <code>POST /orders</code> and waits.</p><p>The answer arrives about 2.4 seconds later. Let\'s follow the request and find out where that time goes.</p>',k:'The user waits for every call the API makes before it answers.'},
+ {s:'Save order',t:'Save the order (~30 ms)',on:['client','api','db'],e:[['client','api','POST /orders'],['api','db','INSERT']],f:[['api','db','req'],['db','api','res',1]],m:['30 ms','—','—','30 ms'],
+  b:'<p>The API inserts the order into the database. This is the only part the customer truly needs before we answer: the order exists.</p>'},
+ {s:'Email',t:'Send the confirmation email (~1.5 s)',on:['client','api','db','email'],e:[['client','api','POST /orders'],['api','db','INSERT'],['api','email','send email']],f:[['api','email','req'],['email','api','res',1.3]],m:['30 ms','1.5 s','—','1.53 s'],
+  b:'<p>Next the API calls the email provider and waits for it to accept the message. That third-party call takes about 1.5 seconds.</p><p>The customer is still looking at a spinner.</p>'},
+ {s:'Push',t:'Send the push notification (~0.8 s)',on:['client','api','db','email','push'],e:[['client','api','POST /orders'],['api','db','INSERT'],['api','email','send email'],['api','push','notify']],f:[['api','push','req'],['push','api','res',1],['api','client','res',2,'201']],m:['30 ms','1.5 s','0.8 s','≈ 2.4 s'],
+  b:'<p>Then a push notification: another 0.8 seconds. Only now does the API return <code>201 Created</code>.</p><p>Of 2.4 seconds, the customer needed 30 ms. The rest is work they did not need to wait for.</p>',k:'A synchronous endpoint is as slow as the sum of everything it calls.'},
+ {s:'Outage',g:'PROBLEM',t:'The email provider goes down',bad:['email'],f:[['api','email','err'],['api','client','err',1.3,'500']],m:['30 ms','timeout','—','failed'],
+  b:'<p>The email provider has an outage. The call fails, the handler throws and the customer sees an error, although the order was saved.</p><p>Worse, the client times out and retries: two orders, two emails.</p>',k:'Failures cascade and retries duplicate. A side effect should never decide whether the core action succeeds.'},
+ {s:'Publish',g:'IDEA',t:'Publish an event instead',on:['client','api','db','broker'],e:[['client','api','POST /orders'],['api','db','INSERT'],['api','broker','publish']],f:[['client','api','req'],['api','db','req',.9],['api','broker','evt',1.8],['api','client','res',2.7,'202']],m:['30 ms','later','later','≈ 40 ms'],
+  b:'<p>The API saves the order, publishes one event, <code>order.created</code>, and answers <code>202 Accepted</code> straight away.</p>'+pre("res.status(202).json({\n  orderId: order.id,\n  status: 'PENDING',\n  statusUrl: '/orders/' + order.id,\n});"),k:'202 Accepted means: we have it, the rest happens in the background.'},
+ {s:'React',g:'FIX',t:'Consumers react on their own time',on:['client','api','db','broker','email','push'],e:[['client','api','POST /orders'],['api','db','INSERT'],['api','broker','publish'],['broker','email',''],['broker','push','']],bad:['email'],f:[['api','broker','evt'],['broker','push','evt',1],['broker','email','evt',1]],m:['30 ms','retry later','0.8 s','≈ 40 ms'],
+  b:'<p>Email and Push each consume the event independently. The email provider is still down, so its message waits in the queue and is retried later.</p><p>The order and the push notification are not affected.</p>',k:'A slow or broken consumer no longer breaks the producer.'},
+ {s:'Extend',g:'IDEA',t:'Add Analytics with zero changes',on:null,e:[['client','api','POST /orders'],['api','db','INSERT'],['api','broker','publish'],['broker','email',''],['broker','push',''],['broker','analytics','']],f:[['api','broker','evt'],['broker','email','evt',1],['broker','push','evt',1],['broker','analytics','evt',1]],m:['30 ms','1.5 s','0.8 s','≈ 40 ms'],
+  b:'<p>Marketing wants every order in the data warehouse. We add an Analytics consumer that listens to <code>order.created</code>.</p><p>The Order API does not change at all. It never knew who was listening.</p>',k:'Producers don\'t know their consumers. That is loose coupling.'},
+ {s:'Recap',g:'RECAP',t:'Sync for answers, async for side effects',f:[['client','api','req'],['api','db','req',.8],['api','broker','evt',1.6],['api','client','res',2.4,'202'],['broker','email','evt',2.4],['broker','push','evt',2.4],['broker','analytics','evt',2.4]],
+  b:'<ul><li>Call synchronously when the user needs the answer now: login, price check, stock check.</li><li>Publish an event when the work can happen later: emails, push, reports, syncs.</li><li>The price is eventual consistency: the UI must handle a <em>pending</em> state, and debugging needs correlation IDs.</li></ul>'}
+ ]};
+
+L['events']={t:'Events, producers and consumers',d:'The four parts of every event-driven system, and what makes a good event.',min:8,lv:'Beginner',
+ n:{prod:N(150,280,'Order Service','producer','api',170),broker:N(480,280,'Broker','RabbitMQ','exchange'),ca:N(820,170,'Email','consumer','consumer'),cb:N(820,390,'Inventory','consumer','consumer')},
+ M:['Published','Delivered','Acked'],
+ learn:['The roles of event, producer, broker and consumer','Event vs command vs query','The fields every event envelope carries'],
+ s:[
+ {s:'Event',g:'IDEA',t:'An event is a fact',on:['prod'],e:[],pill:'order.created',m:['0','0','0'],
+  b:'<p>An event is an immutable fact about something that already happened, named in the past tense: <code>order.created</code>, <code>payment.failed</code>, <code>user.email-verified</code>.</p><p>It cannot be rejected. It already happened.</p>',k:'Name events in the past tense. They describe; they don\'t command.'},
+ {s:'Publish',t:'The producer publishes',on:['prod','broker'],e:[['prod','broker','publish(event)']],f:[['prod','broker','evt']],m:['1','0','0'],
+  b:'<p>The Order Service notices that an order was placed and publishes the event to the broker. It does not know, or care, who will receive it.</p>'},
+ {s:'Route',t:'The broker stores and routes',on:null,e:[['prod','broker','publish(event)'],['broker','ca','deliver'],['broker','cb','deliver']],f:[['prod','broker','evt'],['broker','ca','evt',1],['broker','cb','evt',1]],m:['1','2','0'],
+  b:'<p>The broker receives the event, stores it, works out who should get a copy and delivers it.</p><p>Until a consumer confirms, the broker keeps tracking every copy.</p>'},
+ {s:'Ack',g:'FIX',t:'Consumers react, then acknowledge',f:[['broker','ca','evt'],['broker','cb','evt'],['ca','broker','res',1.3,'ack'],['cb','broker','res',1.6,'ack']],m:['1','2','2'],
+  b:'<p>Each consumer does its own work (send an email, reserve stock), then sends an <strong>ack</strong>. Only then does the broker delete its copy.</p><p>Many consumers can react to one event, each at its own pace.</p>',k:'Ack means "I finished it", not "I received it".'},
+ {s:'Command',g:'PROBLEM',t:'A command disguised as an event',pill:'send-welcome-email',f:[['prod','broker','req'],['broker','ca','req',1]],
+  b:tbl(['','Event','Command','Query'],[['Means','This happened','Please do this','Tell me this'],['Name','order.created','send-email','get-order'],['Receivers','0…N','exactly 1','exactly 1'],['Rejectable','no','yes','—'],['Transport','pub/sub','work queue','HTTP, gRPC']])+'<p>Publishing <code>send-welcome-email</code> "to everyone" is still a command: the producer decides what happens.</p>'},
+ {s:'Envelope',t:'Anatomy of an event',f:[['prod','broker','evt']],
+  b:pre('{\n  "eventId": "6f1c…-uuid",\n  "type": "order.created",\n  "version": 1,\n  "occurredAt": "2026-11-21T09:00:00.000Z",\n  "source": "order-api",\n  "correlationId": "a41b…-uuid",\n  "data": { "orderId": "9acb…", "total": 120 }\n}')+'<p>The envelope is the same on every event (a team convention modelled on CloudEvents). Only <code>data</code> has its own schema per event type.</p>',k:'eventId makes deduplication possible; correlationId traces one user action across services.'}
+ ]};
+
+L['queue-vs-pubsub']={t:'Work queue vs Pub/Sub',d:'Two messaging patterns: share the work, or share the news.',min:10,lv:'Beginner',
+ n:{P:N(100,280,'Producer','','api',140),Q:N(430,280,'task queue','','queue'),W1:N(790,170,'Worker 1','','consumer'),W2:N(790,390,'Worker 2','','consumer'),
+  X:N(400,280,'orders.events','fanout','exchange'),qE:N(640,130,'email','','queue'),qN:N(640,280,'notification','','queue'),qA:N(640,430,'analytics','','queue'),cE:N(880,130,'Email','','consumer',120),cN:N(880,280,'Notify','','consumer',120),cA:N(880,430,'Analytics','','consumer',120),
+  OA:N(100,290,'Order API','','api',140),Q2E:N(630,170,'email queue','','queue'),Q2N:N(630,410,'notify queue','','queue'),E1:N(880,110,'email #1','','consumer',120),E2:N(880,230,'email #2','','consumer',120),NW:N(880,410,'notify','','consumer',120)},
+ M:['Incoming','Processed','In queue'],
+ learn:['What a queue gives you: buffering, durability, load leveling','Competing consumers and horizontal scaling','When every subscriber needs its own copy','How real systems combine both patterns'],
+ s:[
+ {s:'Buffer',t:'A queue is a durable buffer',on:['P','Q','W1'],e:[['P','Q',''],['Q','W1','']],q:{Q:4},f:[['P','Q','req'],['Q','W1','req',1]],m:['—','—','4'],
+  b:'<p>A message queue sits between producers and consumers. Messages wait in line (FIFO) until a consumer takes and acknowledges them.</p><p>The producer doesn\'t wait. If the consumer is slow or offline, messages wait, and survive restarts when the queue is durable.</p>'},
+ {s:'Compete',g:'IDEA',t:'Add workers to go faster',on:['P','Q','W1','W2'],e:[['P','Q',''],['Q','W1',''],['Q','W2','']],q:{Q:2},f:[['Q','W1','req',0,'msg 1'],['Q','W2','req',.6,'msg 2'],['Q','W1','req',1.2,'msg 3'],['Q','W2','req',1.8,'msg 4']],m:['4','4','0'],
+  b:'<p>Two workers on the same queue <strong>compete</strong>: each message goes to exactly one of them. Messages 1 and 3 go to worker 1, 2 and 4 to worker 2.</p><p>Need more throughput? Start another worker. No code changes.</p>',k:'Work queue: one message, exactly one worker. Use it for tasks, jobs and commands.'},
+ {s:'Flash sale',g:'PROBLEM',t:'Load leveling in a flash sale',q:{Q:8},f:[['P','Q','req',0],['P','Q','req',.25],['P','Q','req',.5],['P','Q','req',.75],['P','Q','req',1],['P','Q','req',1.25],['Q','W1','req',.6],['Q','W2','req',1.6]],m:['900 msg/s','200 msg/s','growing'],
+  b:'<p>At 09:01 a flash sale sends 900 orders a second. The workers can process 200.</p><p>Without a queue the API would time out. With one, the queue holds the difference and the workers drain it at a steady rate once the peak passes.</p>',k:'The queue absorbs spikes so your workers don\'t have to.'},
+ {s:'Pub/Sub',g:'IDEA',t:'Pub/Sub: everyone gets a copy',on:['P','X','qE','qN','qA','cE','cN','cA'],e:[['P','X','order.created'],['X','qE',''],['X','qN',''],['X','qA',''],['qE','cE',''],['qN','cN',''],['qA','cA','']],q:{qE:1,qN:1,qA:1},f:[['P','X','evt'],['X','qE','evt',1],['X','qN','evt',1],['X','qA','evt',1],['qE','cE','evt',2],['qN','cN','evt',2],['qA','cA','evt',2]],m:['1','3 copies','0'],
+  b:'<p>With publish/subscribe the producer sends to an <strong>exchange</strong>. Every subscriber gets its own copy in its own queue and works independently.</p>',k:'Pub/Sub: one message, every subscriber. Use it for events and broadcasts.'},
+ {s:'Combine',t:'Real systems combine both',on:['OA','X','Q2E','Q2N','E1','E2','NW'],e:[['OA','X','order.created'],['X','Q2E',''],['X','Q2N',''],['Q2E','E1',''],['Q2E','E2',''],['Q2N','NW','']],q:{Q2E:2,Q2N:1},f:[['OA','X','evt'],['X','Q2E','evt',1],['X','Q2N','evt',1],['Q2E','E1','evt',2],['Q2N','NW','evt',2],['OA','X','evt',2.2],['X','Q2E','evt',3.2],['Q2E','E2','evt',4.2]],m:['2','2 + 2','0'],
+  b:'<p><strong>Between services:</strong> pub/sub, one queue per consuming service. Email and Notification each get their own copy.</p><p><strong>Inside a service:</strong> competing consumers. Two email instances share one queue, so you scale horizontally.</p>'},
+ {s:'Recap',g:'RECAP',t:'Ask one question',
+  b:'<p>Should every interested service see this message? Use pub/sub. Should the work be done exactly once? Use a work queue.</p><p>Most real designs use both: an exchange fans out to one queue per service, and each queue has several workers.</p>'}
+ ]};
+
+L['queue-vs-log']={t:'Queues vs logs',d:'Why RabbitMQ deletes a message after the ack, while Kafka keeps it.',min:8,lv:'Intermediate',
+ n:{P:N(130,170,'Producer','','api'),Q:N(450,170,'queue','','queue'),C:N(810,170,'Consumer','','consumer',170),P2:N(130,420,'Producer','','api'),Lg:N(470,420,'event log','','log'),G1:N(860,350,'billing','consumer group','consumer',170),G2:N(860,490,'analytics','consumer group','consumer',170)},
+ M:['Queue holds','Log holds','Replay'],
+ learn:['Push vs pull delivery','Delete-on-ack vs retention by time or size','Consumer groups and offsets','How to pick RabbitMQ, Redis Streams or Kafka'],
+ s:[
+ {s:'Queue',t:'Queue: deleted after ack',on:['P','Q','C'],e:[['P','Q',''],['Q','C','push']],q:{Q:1},f:[['P','Q','req'],['Q','C','req',1],['C','Q','res',2,'ack']],m:['1 → 0','—','no'],
+  b:'<p>In a queue (RabbitMQ classic or quorum queues, Amazon SQS) the broker <strong>pushes</strong> messages to consumers and tracks each one. After the ack, the message is gone.</p><p>Great for tasks and routing. Replay? No: once consumed, it\'s gone.</p>'},
+ {s:'Log',t:'Log: retained, consumers pull',on:['P','Q','C','P2','Lg','G1'],e:[['P','Q',''],['Q','C','push'],['P2','Lg','append'],['Lg','G1','pull · offset 5']],q:{Q:0,Lg:7},f:[['P2','Lg','evt'],['Lg','G1','evt',1]],m:['0','7 events','yes'],
+  b:'<p>In a log (Kafka, Redis Streams, RabbitMQ Streams) consumers <strong>pull</strong> and track their own offset. Messages are retained by time or size, whether anyone read them or not.</p>'},
+ {s:'Groups',t:'Many groups, one log',on:null,e:[['P','Q',''],['Q','C','push'],['P2','Lg','append'],['Lg','G1','offset 5'],['Lg','G2','offset 2']],f:[['Lg','G1','evt'],['Lg','G2','evt',.6]],
+  b:'<p>Each consumer group reads independently at its own position. A new analytics job can start from the beginning and catch up while billing stays current.</p>'},
+ {s:'Replay',g:'IDEA',t:'Rewind the offset to replay',e:[['P','Q',''],['Q','C','push'],['P2','Lg','append'],['Lg','G1','offset 5'],['Lg','G2','rewind → 0']],f:[['Lg','G2','evt',0],['Lg','G2','evt',.5],['Lg','G2','evt',1],['Lg','G2','evt',1.5]],
+  b:'<p>Shipped a bug in analytics? Fix it, rewind the group\'s offset and reprocess history. A queue cannot do this.</p>',k:'Do I need to re-read old events? Use a log. Do I need work done once? Use a queue.'},
+ {s:'Pick',g:'RECAP',t:'Picking a broker',
+  b:tbl(['','RabbitMQ','Redis Streams','Kafka'],[['Model','exchanges + queues','stream in Redis','partitioned log'],['Routing','direct, fanout, topic','stream key','topic + partition key'],['Replay','Streams only','by ID','by offset / time'],['Ops','medium','low','high'],['Best for','tasks, workflows, routing','light streams','streaming, CDC, analytics']])}
+ ]};
+
+L['exchanges']={t:'Exchanges and routing keys',d:'Direct, fanout and topic: how RabbitMQ decides which queues receive a message.',min:12,lv:'Intermediate',
+ n:{P:N(110,280,'Producer','','api'),
+  XD:N(380,280,'jobs','direct','exchange'),d1:N(655,140,'pdf-jobs','','queue'),d2:N(655,280,'image-jobs','','queue'),d3:N(655,420,'image-audit','','queue'),dw1:N(890,140,'PDF worker','','consumer',150),dw2:N(890,280,'Image worker','','consumer',150),dw3:N(890,420,'Auditor','','consumer',150),
+  XF:N(380,280,'user.events','fanout','exchange'),f1:N(655,140,'crm-sync','','queue'),f2:N(655,280,'welcome-email','','queue'),f3:N(655,420,'analytics','','queue'),fw1:N(890,140,'CRM','','consumer',150),fw2:N(890,280,'Email','','consumer',150),fw3:N(890,420,'Analytics','','consumer',150),
+  XT:N(380,280,'orders.events','topic','exchange'),t1:N(655,140,'email','','queue'),t2:N(655,280,'notification','','queue'),t3:N(655,420,'alerts','','queue'),tw1:N(890,140,'Email','','consumer',150),tw2:N(890,280,'Notify','','consumer',150),tw3:N(890,420,'On-call','','consumer',150)},
+ M:['Exchange','Routing key','Matched'],
+ learn:['Producer → exchange → binding → queue','Direct: exact key match','Fanout: copy to every bound queue','Topic: * matches one word, # matches zero or more'],
+ s:(()=>{const D=['P','XD','d1','d2','d3','dw1','dw2','dw3'],F=['P','XF','f1','f2','f3','fw1','fw2','fw3'],T=['P','XT','t1','t2','t3','tw1','tw2','tw3'];
+  const De=[['P','XD',''],['XD','d1','pdf'],['XD','d2','image'],['XD','d3','image'],['d1','dw1',''],['d2','dw2',''],['d3','dw3','']];
+  const Fe=[['P','XF',''],['XF','f1',''],['XF','f2',''],['XF','f3',''],['f1','fw1',''],['f2','fw2',''],['f3','fw3','']];
+  const Te=[['P','XT',''],['XT','t1','order.created'],['XT','t2','order.*'],['XT','t3','#.failed'],['t1','tw1',''],['t2','tw2',''],['t3','tw3','']];
+  return [
+ {s:'Anatomy',t:'Producer → exchange → binding → queue',on:T,e:Te,m:['—','—','—'],
+  b:'<p>A RabbitMQ producer never writes to a queue directly. It publishes to an <strong>exchange</strong> with a <strong>routing key</strong>. <strong>Bindings</strong> are rules: "exchange X sends to queue Q when the key matches K".</p>'+pre("await ch.assertExchange('orders.events', 'topic', { durable: true });\nawait ch.assertQueue('email', { durable: true });\nawait ch.bindQueue('email', 'orders.events', 'order.created');")},
+ {s:'Direct',t:'Direct: exact match',on:D,e:De,pill:'routing key: pdf',f:[['P','XD','req'],['XD','d1','req',1],['d1','dw1','req',2]],m:['direct','pdf','1 queue'],
+  b:'<p>A direct exchange delivers when the routing key <strong>equals</strong> the binding key. Key <code>pdf</code> reaches only <code>pdf-jobs</code>.</p><p>No match? The message is dropped, or returned if published with <code>mandatory</code>.</p>'},
+ {s:'Same key',t:'Direct: one key, two queues',pill:'routing key: image',f:[['P','XD','req'],['XD','d2','req',1],['XD','d3','req',1],['d2','dw2','req',2],['d3','dw3','req',2]],m:['direct','image','2 queues'],
+  b:'<p>Several queues may bind with the same key. <code>image</code> reaches both <code>image-jobs</code> and <code>image-audit</code>.</p><p>Use direct exchanges to route by task type, severity or tenant.</p>'},
+ {s:'Fanout',t:'Fanout: broadcast to everyone',on:F,e:Fe,pill:'routing key: ignored',f:[['P','XF','evt'],['XF','f1','evt',1],['XF','f2','evt',1],['XF','f3','evt',1],['f1','fw1','evt',2],['f2','fw2','evt',2],['f3','fw3','evt',2]],m:['fanout','(ignored)','3 queues'],
+  b:'<p>A fanout exchange ignores the key and copies every message to every bound queue. The fastest, simplest routing, with no filtering.</p><p>Use it for broadcasts and cache invalidation: "everyone must know".</p>'},
+ {s:'Topic',t:'Topic: order.created',on:T,e:Te,pill:'routing key: order.created',f:[['P','XT','evt'],['XT','t1','evt',1],['XT','t2','evt',1],['t1','tw1','evt',2],['t2','tw2','evt',2]],m:['topic','order.created','2 queues'],
+  b:'<p>A topic exchange matches patterns over dot-separated words. <code>*</code> matches exactly one word, <code>#</code> matches zero or more.</p><p><code>order.created</code> matches both <code>order.created</code> and <code>order.*</code>, so email and notification receive it.</p>'},
+ {s:'Three words',g:'PROBLEM',t:'Topic: order.payment.failed',pill:'routing key: order.payment.failed',f:[['P','XT','evt'],['XT','t3','evt',1],['t3','tw3','evt',2]],m:['topic','order.payment.failed','1 queue'],
+  b:'<p><code>order.*</code> does <strong>not</strong> match <code>order.payment.failed</code>: that\'s three words. Only <code>#.failed</code> matches, so only alerts get it.</p><p>Use <code>order.#</code> for "anything under order".</p>',k:'Design routing keys as a hierarchy: &lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;.'}
+ ]})()};
+
+L['lifecycle']={t:'The life of a message',d:'Ready, unacked, acked or dead-lettered, and the settings that decide whether a message survives a restart.',min:12,lv:'Intermediate',
+ n:{P:N(110,240,'Producer','','api'),Q:N(410,240,'email.order-created','','queue',230),C:N(770,240,'Consumer','','consumer',170),DLQ:N(770,450,'dead-letter queue','','dlq',200),Ca:N(760,140,'worker-1','prefetch = 5','consumer'),Cb:N(760,350,'worker-2','prefetch = 5','consumer')},
+ M:['Ready','Unacked','Dead-lettered'],
+ learn:['Ready vs Unacked in the Management UI','ack, nack with and without requeue','Why auto-ack loses messages','Prefetch and fair dispatch','Durable + persistent + confirms'],
+ s:[
+ {s:'Ready',t:'Published: Ready',on:['P','Q','C'],e:[['P','Q','publish'],['Q','C','deliver']],q:{Q:3},f:[['P','Q','req',0],['P','Q','req',.5],['P','Q','req',1]],m:['3','0','0'],
+  b:'<p>A published message that matches a binding lands in the queue as <strong>Ready</strong>: waiting for a consumer. That is the Ready column in the Management UI.</p>'},
+ {s:'Unacked',t:'Delivered: Unacked',q:{Q:2},f:[['Q','C','req']],m:['2','1','0'],
+  b:'<p>The broker pushes a message to the consumer. It is now <strong>Unacked</strong>: delivered and being worked on, but not finished. The broker keeps it until it hears back.</p>'+pre("await ch.consume('email.order-created', handler,\n  { noAck: false });  // manual ack mode")},
+ {s:'Ack',g:'FIX',t:'ack: done, delete it',f:[['Q','C','req'],['C','Q','res',1.4,'ack']],m:['2','0','0'],
+  b:'<p>After the email is sent the consumer calls <code>ch.ack(msg)</code> and the broker deletes the message.</p><p>With <code>noAck: true</code> the message is deleted the moment it is sent, so a crash loses it. Avoid auto-ack for important work.</p>',k:'Ack after the work is done, never before.'},
+ {s:'Crash',g:'PROBLEM',t:'The consumer dies before acking',bad:['C'],q:{Q:3},f:[['Q','C','req'],['C','Q','err',1.3,'connection lost']],m:['3','0','0'],
+  b:'<p>If the consumer crashes or loses its connection while a message is unacked, the broker puts it back to Ready and redelivers it, possibly to another consumer.</p><p>Nothing is lost, but the work may run twice, so consumers must be idempotent.</p>'},
+ {s:'DLQ',t:'nack without requeue: dead-letter',on:['P','Q','C','DLQ'],e:[['P','Q','publish'],['Q','C','deliver'],['Q','DLQ','via DLX']],q:{Q:2,DLQ:1},f:[['Q','C','req'],['C','Q','err',1.2,'nack'],['Q','DLQ','err',2.2]],m:['2','0','1'],
+  b:'<p>A message that can never succeed (bad JSON, missing data) must not loop forever. <code>ch.nack(msg, false, false)</code> rejects it without requeue, and the queue\'s dead-letter exchange moves it to a DLQ for inspection.</p><p><code>nack(msg, false, true)</code> puts it back in the queue: careful, that is a hot loop.</p>'},
+ {s:'Prefetch',t:'Prefetch: fair dispatch',on:['P','Q','Ca','Cb'],e:[['P','Q','publish'],['Q','Ca','unacked: 5'],['Q','Cb','unacked: 5']],q:{Q:8},f:[['Q','Ca','req',0],['Q','Cb','req',.4],['Ca','Q','res',1.1,'ack'],['Q','Ca','req',1.9],['Cb','Q','res',2.2,'ack'],['Q','Cb','req',2.9]],m:['94','10','0'],
+  b:'<p><code>await ch.prefetch(5)</code> caps how many unacked messages each consumer holds. The broker stops sending at 5, and the next message goes to whoever acks first.</p><p>Unlimited lets one consumer hoard everything. <code>1</code> is fairest but slow. 5 to 50 is a good range for I/O-bound work.</p>'},
+ {s:'Restart',g:'RECAP',t:'Will it survive a broker restart?',on:['P','Q','C'],e:[['P','Q','publish'],['Q','C','deliver']],q:{Q:3},m:['3','0','0'],
+  b:tbl(['Exchange','Queue','Message','After restart'],[['durable','durable','persistent','kept'],['durable','durable','transient','queue empty, no error'],['durable','transient','persistent','queue deleted'],['transient','durable','persistent','bindings gone, new publishes dropped']])+'<p><strong>Durable</strong>: the definition survives. <strong>Persistent</strong>: the content is on disk. amqplib defaults to <code>persistent: false</code>, so always set it. Quorum queues are always durable.</p>'}
+ ]};
+
+L['order-demo']={t:'Order events, live',d:'The demo from the session: one topic exchange, one durable queue per service, two email workers sharing a queue.',min:15,lv:'Intermediate',
+ n:{E:N(110,280,'emit_order_event','producer','api',190),X:N(375,280,'order_events','topic','exchange'),qe:N(645,130,'email','','queue',180),qn:N(645,290,'notification','','queue',180),qa:N(645,440,'analytics','','queue',180),
+  e1:N(885,80,'email T1','','consumer',150),e2:N(885,190,'email T2','','consumer',150),nt:N(885,300,'notify T3','','consumer',150),an:N(885,440,'analytics T4','','consumer',150)},
+ M:['email','notification','analytics'],
+ learn:['Run RabbitMQ with Docker Compose and the Management UI','JSON event envelopes with manual ack','Competing consumers inside one service','Topic routing across services','A service going offline without losing events'],
+ s:(()=>{const E=[['E','X',''],['X','qe','order.created'],['X','qn','order.*'],['X','qa','#'],['qe','e1',''],['qe','e2',''],['qn','nt',''],['qa','an','']];return [
+ {s:'Setup',g:'DEMO',t:'Start the broker and four consumers',on:null,e:E,m:['0','0','0'],
+  b:pre('npm run infra:up\ncd order_events_demo\nnode receive_order_events.js email order.created   # T1\nnode receive_order_events.js email order.created   # T2\nnode receive_order_events.js notification "order.*" # T3\nnode receive_order_events.js analytics "#"          # T4')+'<p>Each service asserts a durable quorum queue named <code>order_events.&lt;service&gt;</code>, binds it with its pattern and sets <code>prefetch(1)</code>.</p>'},
+ {s:'Created ×4',g:'DEMO',t:'Send order.created four times',pill:'node emit_order_event.js order.created',f:[['E','X','evt',0],['X','qe','evt',.9],['X','qn','evt',.9],['X','qa','evt',.9],['qe','e1','evt',1.8],['qn','nt','evt',1.8],['qa','an','evt',1.8],['E','X','evt',2.2],['X','qe','evt',3.1],['X','qn','evt',3.1],['X','qa','evt',3.1],['qe','e2','evt',4],['qn','nt','evt',4],['qa','an','evt',4]],m:['T1 2 · T2 2','4','4'],
+  b:'<p>Email\'s two instances <strong>split</strong> the work, about two events each. Notification and analytics each receive <strong>all four</strong>: one copy per service.</p>',k:'Pub/Sub between services, competing consumers inside a service.'},
+ {s:'order.paid',g:'DEMO',t:'Send order.paid',pill:'node emit_order_event.js order.paid',f:[['E','X','evt'],['X','qn','evt',.9],['X','qa','evt',.9],['qn','nt','evt',1.8],['qa','an','evt',1.8]],m:['skipped','received','received'],
+  b:'<p><code>order.paid</code> doesn\'t match email\'s binding <code>order.created</code>, so email never sees it. <code>order.*</code> and <code>#</code> both match.</p>'},
+ {s:'payment.failed',g:'DEMO',t:'Send order.payment.failed',pill:'node emit_order_event.js order.payment.failed',f:[['E','X','evt'],['X','qa','evt',.9],['qa','an','evt',1.8]],m:['skipped','skipped','received'],
+  b:'<p><code>order.*</code> matches exactly one word after <code>order</code>, so notification skips this three-word key. Only analytics, bound with <code>#</code>, receives it.</p>'},
+ {s:'Offline',g:'PROBLEM',t:'Stop both email workers',bad:['e1','e2'],q:{qe:2},pill:'Ctrl+C on T1 and T2, then send order.created twice',f:[['E','X','evt',0],['X','qe','evt',.9],['E','X','evt',1.4],['X','qe','evt',2.3]],m:['Ready = 2','received','received'],
+  b:'<p>The queue is durable, so the events wait. Management UI → Queues → <code>order_events.email</code> shows <strong>Ready = 2</strong>.</p><p>With the monitoring stack up, Grafana shows consumers dropping to 0, <em>NoConsumers</em> fires after 30 s, and <em>QueueBacklog</em> fires once Ready stays above 10 for 15 s.</p>'},
+ {s:'Back online',g:'FIX',t:'Restart a worker: it drains the queue',bad:['e2'],q:{qe:0},f:[['qe','e1','evt',0],['qe','e1','evt',.8]],m:['2 delivered','—','—'],
+  b:'<p>Start T1 again and it immediately receives both waiting events. Nothing was lost while the service was down.</p><p>Compare the tutorial demos: their temporary exclusive queues vanish with the consumer, and anything sent meanwhile is lost.</p>'},
+ {s:'Limits',g:'RECAP',t:'What this demo leaves out',
+  b:'<ul><li>No retry, no DLQ and no idempotency: a real consumer must handle duplicates and park poison messages.</li><li>A single broker node is for learning. Production wants a 3-node cluster with quorum queues, TLS, one user per service and policies instead of hard-coded queue arguments.</li><li>Monitoring and alerts from day one.</li></ul>'}
+ ]})()};
+
+L['failure-modes']={t:'Where messages get lost',d:'Five places a message can be lost, duplicated or stuck, and the fix for each.',min:10,lv:'Intermediate',
+ n:{P:N(130,300,'Producer','','api'),B:N(440,300,'Broker','exchange + queue','exchange',200),T:N(440,90,'dropped','','bin',130),C:N(770,300,'Consumer','','consumer',170),D:N(770,480,'DLQ','','dlq',130)},
+ M:['Published','Stored','Processed'],
+ learn:['Publisher confirms','mandatory + return handler','Durable, persistent, quorum','Ack after work + idempotent consumers','Bounded retries, DLQ and alerts'],
+ s:[
+ {s:'Publish',g:'PROBLEM',t:'1 · Lost on the way to the broker',on:['P','B'],e:[['P','B','publish']],f:[['P','B','err',0,'network blip']],m:['sent?','no','—'],
+  b:'<p>The network blips or the broker is down at the moment of publishing. Without a confirmation, the producer believes the message was sent.</p>',k:'Fix: publisher confirms (createConfirmChannel + waitForConfirms) and retry.'},
+ {s:'Unroutable',g:'PROBLEM',t:'2 · Lost: no binding matches',on:['P','B','T'],e:[['P','B','publish'],['B','T','no binding']],f:[['P','B','evt'],['B','T','err',1]],m:['yes','no','—'],
+  b:'<p>The routing key matches no binding, so the exchange silently drops the message. The publish still looks successful.</p>',k:'Fix: publish with mandatory: true and handle returned messages.'},
+ {s:'Restart',g:'PROBLEM',t:'3 · Lost: the broker restarts',bad:['B'],e:[['P','B','publish'],['B','T','restart']],f:[['P','B','evt'],['B','T','err',1.2,'transient']],m:['yes','lost','—'],
+  b:'<p>The broker restarts. A non-durable queue disappears, and non-persistent messages in it are gone.</p>',k:'Fix: durable exchange + durable queue + persistent messages, ideally quorum queues on a 3-node cluster.'},
+ {s:'Twice',g:'PROBLEM',t:'4 · Duplicated: crash before ack',on:['P','B','C'],e:[['P','B','publish'],['B','C','deliver']],bad:['C'],f:[['B','C','evt',0],['C','B','err',1.1,'no ack'],['B','C','evt',2.1,'again']],m:['yes','yes','twice'],
+  b:'<p>The consumer finishes the work, then crashes before acking. The broker redelivers, and the work runs twice: two emails, two charges.</p>',k:'Fix: ack after the work, and make consumers idempotent.'},
+ {s:'Stuck',g:'PROBLEM',t:'5 · Stuck: a poison message',on:['P','B','C','D'],e:[['P','B','publish'],['B','C','deliver'],['C','D','after N tries']],f:[['B','C','evt',0],['C','B','err',1,'retry'],['B','C','evt',1.8],['C','D','err',2.8]],m:['yes','yes','parked'],
+  b:'<p>A message keeps failing: a bug, bad data, a third party down. Requeueing forever blocks the queue and burns CPU.</p>',k:'Fix: bounded retries with backoff, then a DLQ, and an alert when the DLQ is not empty.'},
+ {s:'Recap',g:'RECAP',t:'At-least-once + idempotency = effectively once',on:null,e:[['P','B','publish'],['B','C','deliver'],['C','D','after N tries'],['B','T','no binding']],f:[['P','B','evt'],['B','C','evt',1],['C','B','res',2,'ack']],m:['confirmed','durable','once'],
+  b:tbl(['Where','Fix'],[['Publish lost','publisher confirms + retry'],['Unroutable','mandatory + return handler'],['Broker crash','durable + persistent + quorum'],['Crash before ack','ack after work + idempotency'],['Poison message','bounded retries + DLQ + alerts']])}
+ ]};
+
+L['idempotency']={t:'Idempotency and ordering',d:'Make duplicates harmless, and decide how much ordering you really need.',min:10,lv:'Advanced',
+ n:{Q:N(150,280,'orders queue','','queue',190),C1:N(470,160,'worker 1','','consumer'),C2:N(470,400,'worker 2','','consumer'),DB:N(800,280,'orders table','PostgreSQL','db',190)},
+ M:['Order status','Version','Effect'],
+ learn:['Deduplicating by eventId','What RabbitMQ guarantees about order, and what breaks it','Version checks and forward-only state changes'],
+ s:[
+ {s:'Duplicate',g:'PROBLEM',t:'The same event arrives twice',on:['Q','C1','DB'],e:[['Q','C1',''],['C1','DB','UPDATE']],f:[['Q','C1','evt',0,'6f1c'],['C1','DB','req',1],['Q','C1','evt',2,'6f1c'],['C1','DB','err',3,'again']],m:['PAID','—','charged twice'],
+  b:'<p>At-least-once delivery means duplicates will happen: a redelivery after a crash, a producer retry after a lost confirm.</p>'},
+ {s:'Dedupe',g:'FIX',t:'Remember processed eventIds',f:[['Q','C1','evt',0,'6f1c'],['C1','DB','req',1],['Q','C1','evt',2,'6f1c'],['C1','Q','res',3,'ack, skip']],m:['PAID','—','once'],
+  b:pre("INSERT INTO processed_events (event_id)\nVALUES ($1)\nON CONFLICT DO NOTHING;\n-- 0 rows inserted: already handled, just ack")+'<p>Do the insert and the business update in one transaction.</p>',k:'At-least-once + idempotency = effectively once.'},
+ {s:'Disorder',g:'PROBLEM',t:'Two workers finish out of order',on:null,e:[['Q','C1',''],['Q','C2',''],['C1','DB','UPDATE'],['C2','DB','UPDATE']],f:[['Q','C1','evt',0,'v1 PENDING'],['Q','C2','evt',.4,'v2 PAID'],['C2','DB','req',1.3,'PAID'],['C1','DB','err',2.4,'PENDING']],m:['PENDING','—','wrong'],
+  b:'<p>RabbitMQ keeps FIFO for messages published on one channel into one queue. Competing consumers, prefetch above 1, retries and multiple producers all break that.</p><p>Here worker 1 is slow, so the older PENDING overwrites PAID.</p>'},
+ {s:'Versions',g:'FIX',t:'Skip stale events',f:[['Q','C1','evt',0,'v1'],['Q','C2','evt',.4,'v2'],['C2','DB','req',1.3,'v2'],['C1','DB','res',2.4,'0 rows']],m:['PAID','2','v1 ignored'],
+  b:pre("UPDATE orders SET status = $2, version = $3\nWHERE id = $1 AND version < $3;\n-- 0 rows updated: an older event, ignore it")+'<p>The producer stamps each event with a version.</p>'},
+ {s:'Forward only',g:'RECAP',t:'Only move forward',f:[['C2','DB','req',0,'PAID'],['C1','DB','res',1,'no-op']],m:['PAID','2','safe'],
+  b:pre("UPDATE orders SET status = 'PAID'\nWHERE id = $1 AND status = 'PENDING';")+tbl(['Need','Approach','Cost'],[['Strict order, low volume','1 consumer + prefetch(1), or Single Active Consumer','no parallelism'],['Accept disorder','version on each event, ignore older','producer sets versions'],['Best','conditional updates from expected state','design up front']])}
+ ]};
+
+L['monitoring']={t:'Monitor what matters',d:'The queue metrics that tell you something is wrong before users do.',min:8,lv:'Intermediate',
+ n:{P:N(130,260,'Producer','','api'),Q:N(440,260,'email','','queue'),C:N(790,180,'Consumer','','consumer',170),D:N(790,420,'email.dlq','','dlq',160)},
+ M:['Ready','Consumers','DLQ depth'],
+ learn:['Queue depth and oldest message age','Consumers per queue','DLQ depth and redelivery rate','Memory and disk alarms that block publishers'],
+ s:[
+ {s:'Healthy',g:'FIX',t:'A healthy queue',on:['P','Q','C'],e:[['P','Q',''],['Q','C','']],q:{Q:1},f:[['P','Q','evt',0],['Q','C','evt',1],['C','Q','res',2,'ack']],m:['1','1','0'],
+  b:'<p>Ready stays near zero, consumers are attached, the DLQ is empty. Metrics come from the <code>rabbitmq_prometheus</code> plugin on port 15692, scraped by Prometheus and drawn in Grafana.</p>'},
+ {s:'Backlog',g:'PROBLEM',t:'Queue depth climbing',q:{Q:8},f:[['P','Q','evt',0],['P','Q','evt',.3],['P','Q','evt',.6],['P','Q','evt',.9],['Q','C','evt',1.5]],m:['1 240','1','0'],
+  b:'<p>Consumers are falling behind. Alert when Ready stays above 1 000 for 5 minutes, or when the oldest message is older than 2 minutes: users are waiting.</p>'},
+ {s:'No consumers',g:'PROBLEM',t:'Consumers per queue = 0',bad:['C'],f:[['P','Q','evt',0],['P','Q','evt',.6]],m:['1 260','0','0'],
+  b:'<p>Workers died or a deploy went wrong. Nothing is processed, and nothing errors. Alert as soon as the count reaches zero.</p>'},
+ {s:'DLQ',g:'PROBLEM',t:'DLQ depth > 0',on:null,e:[['P','Q',''],['Q','C',''],['C','D','']],q:{Q:1,D:3},f:[['Q','C','evt'],['C','D','err',1]],m:['1','1','3'],
+  b:'<p>Every message in a DLQ is a permanent failure that someone must look at. Alert on any value above zero, and watch the redelivery rate for spikes: crashes and timeouts.</p>'},
+ {s:'Watch list',g:'RECAP',t:'What to watch and alert on',
+  b:tbl(['Metric','Alert example'],[['Queue depth (Ready)','> 1 000 for 5 min'],['Oldest message age','> 2 min'],['Unacked','flat and high'],['Consumers per queue','= 0'],['DLQ depth','> 0'],['Redelivery rate','spike'],['Memory / disk alarm','any']])+'<p>In your app: log <code>messageId</code> and <code>correlationId</code> on every step, trace with OpenTelemetry, and count failures by reason.</p>'}
+ ]};
+
+L['takeaways']={t:'Key takeaways',d:'The whole session in ten lines, and which approach fits which problem.',min:5,lv:'All levels',
+ n:{OA:N(95,280,'Order API','','api',130),X:N(395,280,'orders.events','topic','exchange'),qe:N(645,170,'email','','queue'),qn:N(645,400,'notification','','queue'),e1:N(885,110,'email #1','','consumer',140),e2:N(885,230,'email #2','','consumer',140),nw:N(885,400,'notify','','consumer',140)},
+ M:['Pattern','Guarantee','Response'],
+ learn:['Ten core concepts','Architecture trade-offs for real scenarios'],
+ s:(()=>{const F=[['OA','X','evt'],['X','qe','evt',1],['X','qn','evt',1],['qe','e1','evt',2],['qn','nw','evt',2],['e1','qe','res',3,'ack'],['nw','qn','res',3,'ack']];return [
+ {s:'1–5',g:'RECAP',t:'Concepts 1 to 5',on:null,e:[['OA','X','order.created'],['X','qe',''],['X','qn',''],['qe','e1',''],['qe','e2',''],['qn','nw','']],q:{qe:1,qn:1},f:F,m:['pub/sub + work queue','at-least-once','202 Accepted'],
+  b:'<ol><li><strong>Events</strong> are past-tense facts; producers don\'t know consumers.</li><li><strong>Async</strong> for side effects, <strong>sync</strong> when the answer is needed now.</li><li><strong>Work queue</strong>: one of N workers. <strong>Pub/Sub</strong>: every subscriber.</li><li>A <strong>queue</strong> deletes on ack; a <strong>log</strong> retains and replays.</li><li>RabbitMQ: producer → <strong>exchange</strong> → <strong>binding</strong> → <strong>queue</strong> → consumer.</li></ol>'},
+ {s:'6–10',g:'RECAP',t:'Concepts 6 to 10',f:F,
+  b:'<ol start="6"><li><strong>direct</strong> = exact, <strong>fanout</strong> = all, <strong>topic</strong> = <code>*</code> / <code>#</code> patterns.</li><li><strong>Confirm</strong> (the broker has it) ≠ <strong>ack</strong> (the consumer finished it).</li><li>Durable + persistent + confirms (+ quorum) to survive restarts.</li><li><strong>Bounded retries</strong> with backoff, then a <strong>DLQ</strong>, and watch it.</li><li><strong>At-least-once + idempotency</strong> = effectively once.</li></ol>'},
+ {s:'Trade-offs',g:'RECAP',t:'Pick the approach, accept its cost',f:F,
+  b:tbl(['Scenario','Approach','You accept'],[['Order email / push','work queue + retry + DLQ','email arrives seconds later'],['One event, many services','topic exchange, 1 queue per service','eventual consistency'],['Image, video, reports','work queue, autoscaled workers','UI needs a pending state'],['Payment webhooks','persist raw → queue → idempotent handler','extra storage + reconciliation'],['Analytics, audit, replay','Kafka or RabbitMQ Streams','higher ops cost'],['Stock / price at checkout','synchronous API call','coupling'],['Multi-step transaction','Saga (events + compensations) + outbox','complexity']])}
+ ]})()};
+
+/* ---------- extra pages ---------- */
+const DEMOS=[
+ {n:'0',t:'Start the broker',sub:'Docker Desktop (or Colima), Node.js 20+, ports 5672 and 15672 free.',c:'cd demo\nnpm install\nnpm run infra:up      # RabbitMQ 4 + Management UI',w:'Management UI at http://localhost:15672, with the user and password from docker-compose.yml (local only).'},
+ {n:'1',t:'Work queue',sub:'basic_demo · default exchange · queue hello (durable, quorum)',c:'node basic_demo/receive.js   # T1\nnode basic_demo/receive.js   # T2\nnode basic_demo/send.js      # run a few times',w:'Messages are split between T1 and T2, not duplicated. Stop both, send again: the hello queue shows Ready > 0 until a worker starts.'},
+ {n:'2',t:'Pub/Sub',sub:'publish_subscribe_demo · logs (fanout) · temporary exclusive queues',c:'node publish_subscribe_demo/receive_logs.js   # T1\nnode publish_subscribe_demo/receive_logs.js   # T2\nnode publish_subscribe_demo/emit_log.js "user signed up"',w:'Both terminals print the message. Each consumer\'s amq.gen-… queue dies with it, so messages sent while it is offline are lost.'},
+ {n:'3',t:'Routing',sub:'routing_demo · direct_logs (direct)',c:'node routing_demo/receive_logs_direct.js error              # T1\nnode routing_demo/receive_logs_direct.js info warning error # T2\nnode routing_demo/emit_log_direct.js error "disk full"\nnode routing_demo/emit_log_direct.js info "user logged in"',w:'error reaches T1 and T2, info only T2: the routing key must equal a binding key.'},
+ {n:'4',t:'Topic',sub:'topic_exchange_demo · topic_logs (topic)',c:'node topic_exchange_demo/receive_logs_topic.js "*.server.error"  # T1\nnode topic_exchange_demo/receive_logs_topic.js "eu.#"            # T2\nnode topic_exchange_demo/emit_log_topic.js usa.server.error "cpu 100%"\nnode topic_exchange_demo/emit_log_topic.js eu.db.warning "slow query"',w:'* matches exactly one word, # matches zero or more.'},
+ {n:'5',t:'Order events',sub:'order_events_demo · order_events (topic) · durable quorum queue per service',c:'node order_events_demo/receive_order_events.js email order.created\nnode order_events_demo/receive_order_events.js email order.created\nnode order_events_demo/receive_order_events.js notification "order.*"\nnode order_events_demo/receive_order_events.js analytics "#"\nnode order_events_demo/emit_order_event.js order.created',w:'Email instances split the events, the other services each get every copy. Stop email, send twice: Ready = 2 until it comes back.',lesson:'order-demo'},
+ {n:'M',t:'Monitoring (optional)',sub:'Prometheus + Grafana + alert rules',c:'npm run monitoring:up\nfor i in $(seq 12); do node order_events_demo/emit_order_event.js order.created; done',w:'Grafana http://localhost:3001 · Prometheus alerts http://localhost:9090/alerts · raw metrics http://localhost:15692/metrics. Stop the email consumer: NoConsumers after 30 s, QueueBacklog when Ready > 10 for 15 s.'},
+ {n:'R',t:'Reset and stop',sub:'Between demos, and when you\'re done',c:'npm run broker:reset   # delete all exchanges, queues, messages\nnpm run infra:down     # stop containers, keep data\nnpm run reset          # stop and delete the data volume',w:'Stop running consumers before broker:reset: they get disconnected.'}
+];
+const CHEATS=[
+ {t:'Exchange types',b:tbl(['Type','Routes to queues whose binding…','Use for'],[['default ("")','queue name = routing key','send straight to one queue'],['direct','equals the routing key','task type, severity, tenant'],['fanout','ignores the key','broadcasts, cache invalidation'],['topic','pattern: * one word, # zero or more','events by domain: order.*, #.failed']])},
+ {t:'Consumer acknowledgements',b:tbl(['Call','Effect'],[['ack(msg)','done, delete'],['nack(msg, false, true)','back to queue (hot loop risk)'],['nack(msg, false, false)','dead-letter or drop'],['noAck: true','deleted on send; crash = lost']])+pre("await ch.prefetch(5);\nawait ch.consume(q, async (msg) => {\n  try { await work(msg); ch.ack(msg); }\n  catch { ch.nack(msg, false, false); }\n}, { noAck: false });")},
+ {t:'Survive a restart',b:tbl(['Exchange','Queue','Message','Result'],[['durable','durable','persistent','kept'],['durable','durable','transient','queue empty'],['durable','transient','persistent','queue gone'],['transient','durable','persistent','bindings gone']])+'<p>amqplib: <code>durable: true</code> by default, <code>persistent: false</code> by default. Always set persistent.</p>'},
+ {t:'Prefetch',b:tbl(['prefetch','Effect'],[['0 (unlimited)','one consumer may hoard everything'],['1','fairest, strict one at a time, slow'],['5–50','good default for I/O-bound work'],['higher','more throughput, more redeliveries on crash']])},
+ {t:'RabbitMQ vs Redis Streams vs Kafka',wide:1,b:tbl(['','RabbitMQ','Redis Streams','Apache Kafka'],[['Model','exchanges + queues','append-only stream in Redis','distributed partitioned log'],['Routing','direct, fanout, topic','stream key only','topic + partition key'],['After consume','deleted on ack','kept until trimmed (MAXLEN)','kept by time / size'],['Consumers','push, competing, per-message ack','groups, XREADGROUP + XACK','groups, offset per partition'],['Ordering','FIFO per queue (one consumer)','per stream','per partition'],['Replay','only with Streams','by ID','by offset / timestamp'],['Ops effort','medium (CloudAMQP, Amazon MQ)','low if you run Redis','high (or Confluent, MSK, Aiven)'],['Sweet spot','tasks, workflows, complex routing','light streams, small teams','streaming, analytics, CDC, event sourcing']])},
+ {t:'Where messages get lost',b:tbl(['Failure','Fix'],[['publish lost','publisher confirms + retry'],['unroutable','mandatory + return handler'],['broker crash','durable + persistent + quorum'],['crash before ack','ack after work + idempotency'],['poison message','bounded retries + DLQ + alerts']])},
+ {t:'Monitoring',b:tbl(['Metric','Alert'],[['Ready','> 1 000 for 5 min'],['Oldest message age','> 2 min'],['Unacked','flat and high'],['Consumers','= 0'],['DLQ depth','> 0'],['Redelivery rate','spike'],['Memory / disk alarm','any']])},
+ {t:'Ports and connection',b:tbl(['Port','Used by'],[['5672','AMQP: your apps'],['5671','AMQP over TLS'],['15672','Management UI + HTTP API'],['15692','Prometheus metrics']])+pre('amqp://user:pass@host:5672/vhost')},
+ {t:'Ordering',b:'<p>Guaranteed: messages on <strong>one channel</strong> into <strong>one queue</strong> are enqueued in order. Broken by competing consumers, prefetch > 1, retries and multiple producers.</p>'+pre("UPDATE orders SET status = $2, version = $3\nWHERE id = $1 AND version < $3;")}
+];
+
+/* ---------- Vietnamese overrides ---------- */
+const VI={mods:{m1:'Nền tảng',m2:'Message queue',m3:'RabbitMQ',m4:'Demo trực tiếp',m5:'Độ tin cậy',m6:'Tổng kết'},L:{
+'why-async':{t:'Vì sao POST /orders mất 2.4 s',d:'Lần theo một request đặt hàng, xem thời gian bị tiêu vào đâu, rồi đưa phần việc chậm ra khỏi luồng request.',M:['Database','Email','Push','User chờ'],
+ learn:['Vì sao endpoint đồng bộ chậm bằng tổng mọi lời gọi bên trong nó','Một dependency lỗi làm hỏng cả request như thế nào','202 Accepted kèm một event thay đổi điều gì','Thêm consumer mới mà không phải sửa producer'],
+ s:[{s:'Đặt hàng',t:'Checkout bị chậm',m:['—','—','—','đang chờ…'],b:'<p>Khách bấm <code>Place order</code>. App gửi <code>POST /orders</code> và chờ.</p><p>Khoảng 2.4 giây sau mới có phản hồi. Cùng lần theo request này để xem thời gian đi đâu.</p>',k:'User phải chờ mọi lời gọi mà API thực hiện trước khi trả lời.'},
+ {s:'Lưu đơn',t:'Lưu đơn hàng (~30 ms)',b:'<p>API insert đơn hàng vào database. Đây là phần duy nhất khách thực sự cần trước khi nhận phản hồi: đơn hàng đã tồn tại.</p>'},
+ {s:'Email',t:'Gửi email xác nhận (~1.5 s)',b:'<p>Tiếp theo API gọi email provider và chờ provider nhận message. Lời gọi sang bên thứ ba này mất khoảng 1.5 giây.</p><p>Khách vẫn đang nhìn vòng xoay loading.</p>'},
+ {s:'Push',t:'Gửi push notification (~0.8 s)',b:'<p>Thêm một push notification: 0.8 giây nữa. Lúc này API mới trả về <code>201 Created</code>.</p><p>Trong 2.4 giây đó, khách chỉ cần 30 ms. Phần còn lại là việc họ không cần phải chờ.</p>',k:'Endpoint đồng bộ chậm bằng tổng thời gian của mọi thứ nó gọi.'},
+ {s:'Sự cố',t:'Email provider bị sập',m:['30 ms','timeout','—','lỗi'],b:'<p>Email provider gặp sự cố. Lời gọi thất bại, handler ném lỗi và khách thấy báo lỗi, dù đơn hàng đã được lưu.</p><p>Tệ hơn, client timeout rồi retry: hai đơn hàng, hai email.</p>',k:'Lỗi lan dây chuyền và retry gây trùng lặp. Một tác vụ phụ không bao giờ được quyết định việc chính có thành công hay không.'},
+ {s:'Publish',t:'Thay vào đó, publish một event',m:['30 ms','sau','sau','≈ 40 ms'],b:'<p>API lưu đơn hàng, publish một event <code>order.created</code> rồi trả về <code>202 Accepted</code> ngay.</p>'+pre("res.status(202).json({\n  orderId: order.id,\n  status: 'PENDING',\n  statusUrl: '/orders/' + order.id,\n});"),k:'202 Accepted nghĩa là: đã nhận, phần còn lại chạy ở background.'},
+ {s:'Xử lý',t:'Consumer xử lý theo nhịp riêng',m:['30 ms','retry sau','0.8 s','≈ 40 ms'],b:'<p>Email và Push consume event một cách độc lập. Email provider vẫn đang sập, nên message nằm chờ trong queue và được retry sau.</p><p>Đơn hàng và push notification không bị ảnh hưởng.</p>',k:'Một consumer chậm hoặc hỏng không còn làm hỏng producer.'},
+ {s:'Mở rộng',t:'Thêm Analytics mà không sửa gì',b:'<p>Team marketing muốn đưa mọi đơn hàng vào data warehouse. Ta thêm consumer Analytics lắng nghe <code>order.created</code>.</p><p>Order API không đổi một dòng nào. Nó chưa bao giờ biết ai đang lắng nghe.</p>',k:'Producer không biết consumer của mình. Đó là loose coupling.'},
+ {s:'Tổng kết',t:'Sync để lấy câu trả lời, async cho tác vụ phụ',b:'<ul><li>Gọi đồng bộ khi user cần câu trả lời ngay: login, kiểm tra giá, kiểm tra tồn kho.</li><li>Publish event khi việc có thể làm sau: email, push, báo cáo, đồng bộ dữ liệu.</li><li>Cái giá là eventual consistency: UI phải xử lý trạng thái <em>pending</em>, và debug cần correlation ID.</li></ul>'}]},
+'events':{t:'Event, producer và consumer',d:'Bốn thành phần của mọi hệ thống event-driven, và thế nào là một event tốt.',M:['Đã publish','Đã giao','Đã ack'],
+ learn:['Vai trò của event, producer, broker và consumer','Event, command và query khác nhau thế nào','Các field mà mọi event envelope cần có'],
+ s:[{s:'Event',t:'Event là một sự thật',b:'<p>Event là một sự thật bất biến về điều đã xảy ra, đặt tên ở thì quá khứ: <code>order.created</code>, <code>payment.failed</code>, <code>user.email-verified</code>.</p><p>Không thể từ chối một event. Nó đã xảy ra rồi.</p>',k:'Đặt tên event ở thì quá khứ. Event mô tả, không ra lệnh.'},
+ {s:'Publish',t:'Producer publish event',b:'<p>Order Service phát hiện có đơn hàng mới và publish event lên broker. Nó không biết, và không cần biết, ai sẽ nhận.</p>'},
+ {s:'Định tuyến',t:'Broker lưu trữ và định tuyến',b:'<p>Broker nhận event, lưu lại, xác định ai cần nhận bản copy rồi giao đi.</p><p>Cho đến khi consumer xác nhận, broker vẫn theo dõi từng bản copy.</p>'},
+ {s:'Ack',t:'Consumer xử lý rồi xác nhận',b:'<p>Mỗi consumer làm việc của mình (gửi email, giữ hàng trong kho), rồi gửi <strong>ack</strong>. Chỉ khi đó broker mới xoá bản copy.</p><p>Nhiều consumer có thể phản ứng với cùng một event, mỗi bên theo tốc độ riêng.</p>',k:'Ack nghĩa là "tôi đã xử lý xong", không phải "tôi đã nhận được".'},
+ {s:'Command',t:'Command đội lốt event',b:tbl(['','Event','Command','Query'],[['Ý nghĩa','Việc này đã xảy ra','Hãy làm việc này','Cho tôi biết điều này'],['Tên','order.created','send-email','get-order'],['Bên nhận','0…N','đúng 1','đúng 1'],['Từ chối được','không','có','—'],['Kênh','pub/sub','work queue','HTTP, gRPC']])+'<p>Publish <code>send-welcome-email</code> "cho tất cả" thì vẫn là command: producer vẫn đang quyết định việc gì sẽ xảy ra.</p>'},
+ {s:'Envelope',t:'Cấu trúc một event',b:pre('{\n  "eventId": "6f1c…-uuid",\n  "type": "order.created",\n  "version": 1,\n  "occurredAt": "2026-11-21T09:00:00.000Z",\n  "source": "order-api",\n  "correlationId": "a41b…-uuid",\n  "data": { "orderId": "9acb…", "total": 120 }\n}')+'<p>Phần envelope giống nhau trên mọi event (quy ước của team, dựa theo CloudEvents). Chỉ <code>data</code> có schema riêng theo từng loại event.</p>',k:'eventId giúp loại bỏ trùng lặp; correlationId giúp lần theo một hành động của user qua nhiều service.'}]},
+'queue-vs-pubsub':{t:'Work queue và Pub/Sub',d:'Hai pattern messaging: chia nhau làm việc, hoặc cùng nhận tin.',M:['Đầu vào','Đã xử lý','Trong queue'],
+ learn:['Queue mang lại gì: buffer, độ bền, cân bằng tải','Competing consumers và scale ngang','Khi nào mỗi subscriber cần bản copy riêng','Hệ thống thật kết hợp cả hai pattern như thế nào'],
+ s:[{s:'Buffer',t:'Queue là một buffer bền vững',b:'<p>Message queue nằm giữa producer và consumer. Message xếp hàng (FIFO) cho đến khi một consumer lấy và ack.</p><p>Producer không phải chờ. Nếu consumer chậm hoặc offline, message cứ nằm chờ, và vẫn còn sau khi restart nếu queue là durable.</p>'},
+ {s:'Cạnh tranh',t:'Thêm worker để chạy nhanh hơn',b:'<p>Hai worker trên cùng một queue sẽ <strong>cạnh tranh</strong>: mỗi message chỉ đến đúng một worker. Message 1 và 3 đến worker 1, 2 và 4 đến worker 2.</p><p>Cần throughput cao hơn? Chạy thêm worker. Không phải sửa code.</p>',k:'Work queue: một message, đúng một worker. Dùng cho task, job và command.'},
+ {s:'Flash sale',t:'Cân bằng tải khi flash sale',m:['900 msg/s','200 msg/s','đang tăng'],b:'<p>Lúc 09:01, flash sale đổ vào 900 đơn mỗi giây. Worker chỉ xử lý được 200.</p><p>Không có queue thì API sẽ timeout. Có queue, phần chênh lệch nằm chờ trong queue và worker xử lý dần với tốc độ ổn định khi đỉnh tải qua đi.</p>',k:'Queue hấp thụ các đợt tăng đột biến để worker không phải gánh.'},
+ {s:'Pub/Sub',t:'Pub/Sub: ai cũng nhận một bản',m:['1','3 bản copy','0'],b:'<p>Với publish/subscribe, producer gửi tới một <strong>exchange</strong>. Mỗi subscriber nhận bản copy riêng trong queue riêng và xử lý độc lập.</p>',k:'Pub/Sub: một message, mọi subscriber đều nhận. Dùng cho event và broadcast.'},
+ {s:'Kết hợp',t:'Hệ thống thật dùng cả hai',b:'<p><strong>Giữa các service:</strong> pub/sub, mỗi service consume có một queue riêng. Email và Notification mỗi bên nhận một bản copy.</p><p><strong>Trong một service:</strong> competing consumers. Hai instance email dùng chung một queue, nên scale ngang được.</p>'},
+ {s:'Tổng kết',t:'Hãy hỏi một câu',b:'<p>Mọi service quan tâm đều cần thấy message này? Dùng pub/sub. Việc chỉ cần làm đúng một lần? Dùng work queue.</p><p>Phần lớn thiết kế thực tế dùng cả hai: exchange fan-out tới mỗi service một queue, mỗi queue có nhiều worker.</p>'}]},
+'queue-vs-log':{t:'Queue và log',d:'Vì sao RabbitMQ xoá message sau khi ack, còn Kafka thì giữ lại.',M:['Queue giữ','Log giữ','Replay'],
+ learn:['Giao message kiểu push và kiểu pull','Xoá khi ack và lưu theo thời gian hoặc dung lượng','Consumer group và offset','Chọn RabbitMQ, Redis Streams hay Kafka'],
+ s:[{s:'Queue',t:'Queue: xoá sau khi ack',m:['1 → 0','—','không'],b:'<p>Với queue (RabbitMQ classic hoặc quorum queue, Amazon SQS), broker <strong>đẩy</strong> message tới consumer và theo dõi từng message. Sau khi ack, message biến mất.</p><p>Rất hợp cho task và routing. Replay? Không: đã consume là mất.</p>'},
+ {s:'Log',t:'Log: lưu lại, consumer tự kéo',m:['0','7 event','có'],b:'<p>Với log (Kafka, Redis Streams, RabbitMQ Streams), consumer <strong>kéo</strong> message và tự theo dõi offset của mình. Message được giữ theo thời gian hoặc dung lượng, dù đã có ai đọc hay chưa.</p>'},
+ {s:'Group',t:'Nhiều group, một log',b:'<p>Mỗi consumer group đọc độc lập ở vị trí riêng. Một job analytics mới có thể đọc từ đầu và bắt kịp, trong khi billing vẫn đọc dữ liệu mới nhất.</p>'},
+ {s:'Replay',t:'Tua lại offset để replay',b:'<p>Lỡ deploy bug ở analytics? Sửa bug, tua offset của group về trước rồi xử lý lại lịch sử. Queue không làm được điều này.</p>',k:'Cần đọc lại event cũ? Dùng log. Cần việc được làm đúng một lần? Dùng queue.'},
+ {s:'Chọn',t:'Chọn broker nào',b:tbl(['','RabbitMQ','Redis Streams','Kafka'],[['Mô hình','exchange + queue','stream trong Redis','log chia partition'],['Routing','direct, fanout, topic','theo stream key','topic + partition key'],['Replay','chỉ với Streams','theo ID','theo offset / thời gian'],['Vận hành','trung bình','thấp','cao'],['Hợp nhất cho','task, workflow, routing','stream nhẹ','streaming, CDC, analytics']])}]},
+'exchanges':{t:'Exchange và routing key',d:'Direct, fanout và topic: RabbitMQ quyết định queue nào nhận message như thế nào.',M:['Exchange','Routing key','Khớp'],
+ learn:['Producer → exchange → binding → queue','Direct: khớp chính xác key','Fanout: copy tới mọi queue đã bind','Topic: * khớp đúng một từ, # khớp không hoặc nhiều từ'],
+ s:[{s:'Cấu trúc',t:'Producer → exchange → binding → queue',b:'<p>Producer trong RabbitMQ không bao giờ ghi thẳng vào queue. Nó publish tới một <strong>exchange</strong> kèm <strong>routing key</strong>. <strong>Binding</strong> là luật: "exchange X gửi tới queue Q khi key khớp K".</p>'+pre("await ch.assertExchange('orders.events', 'topic', { durable: true });\nawait ch.assertQueue('email', { durable: true });\nawait ch.bindQueue('email', 'orders.events', 'order.created');")},
+ {s:'Direct',t:'Direct: khớp chính xác',m:['direct','pdf','1 queue'],b:'<p>Direct exchange giao message khi routing key <strong>bằng đúng</strong> binding key. Key <code>pdf</code> chỉ tới <code>pdf-jobs</code>.</p><p>Không khớp? Message bị bỏ, hoặc bị trả về nếu publish với <code>mandatory</code>.</p>'},
+ {s:'Cùng key',t:'Direct: một key, hai queue',m:['direct','image','2 queue'],b:'<p>Nhiều queue có thể bind cùng một key. <code>image</code> tới cả <code>image-jobs</code> lẫn <code>image-audit</code>.</p><p>Dùng direct exchange để định tuyến theo loại task, mức độ nghiêm trọng hoặc tenant.</p>'},
+ {s:'Fanout',t:'Fanout: phát cho tất cả',pill:'routing key: bị bỏ qua',m:['fanout','(bỏ qua)','3 queue'],b:'<p>Fanout exchange bỏ qua key và copy mọi message tới mọi queue đã bind. Cách định tuyến nhanh và đơn giản nhất, không lọc gì cả.</p><p>Dùng cho broadcast và invalidate cache: "ai cũng phải biết".</p>'},
+ {s:'Topic',t:'Topic: order.created',m:['topic','order.created','2 queue'],b:'<p>Topic exchange so khớp pattern trên các từ ngăn cách bởi dấu chấm. <code>*</code> khớp đúng một từ, <code>#</code> khớp không hoặc nhiều từ.</p><p><code>order.created</code> khớp cả <code>order.created</code> lẫn <code>order.*</code>, nên email và notification đều nhận.</p>'},
+ {s:'Ba từ',t:'Topic: order.payment.failed',m:['topic','order.payment.failed','1 queue'],b:'<p><code>order.*</code> <strong>không</strong> khớp <code>order.payment.failed</code>: key này có ba từ. Chỉ <code>#.failed</code> khớp, nên chỉ alerts nhận được.</p><p>Dùng <code>order.#</code> cho "mọi thứ thuộc order".</p>',k:'Thiết kế routing key theo phân cấp: &lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;.'}]},
+'lifecycle':{t:'Vòng đời của một message',d:'Ready, unacked, đã ack hay vào dead-letter, và những thiết lập quyết định message có sống sót khi broker restart.',M:['Ready','Unacked','Dead-letter'],
+ learn:['Ready và Unacked trong Management UI','ack, nack có và không requeue','Vì sao auto-ack làm mất message','Prefetch và chia việc công bằng','Durable + persistent + confirm'],
+ s:[{s:'Ready',t:'Đã publish: Ready',b:'<p>Message được publish và khớp một binding sẽ vào queue ở trạng thái <strong>Ready</strong>: chờ consumer. Đó chính là cột Ready trong Management UI.</p>'},
+ {s:'Unacked',t:'Đã giao: Unacked',b:'<p>Broker đẩy message tới consumer. Lúc này nó ở trạng thái <strong>Unacked</strong>: đã giao, đang được xử lý nhưng chưa xong. Broker giữ message cho đến khi nhận được phản hồi.</p>'+pre("await ch.consume('email.order-created', handler,\n  { noAck: false });  // ack thủ công")},
+ {s:'Ack',t:'ack: xong, xoá đi',b:'<p>Sau khi gửi email xong, consumer gọi <code>ch.ack(msg)</code> và broker xoá message.</p><p>Với <code>noAck: true</code>, message bị xoá ngay khi gửi đi, nên consumer crash là mất. Đừng dùng auto-ack cho việc quan trọng.</p>',k:'Ack sau khi xong việc, không bao giờ ack trước.'},
+ {s:'Crash',t:'Consumer chết trước khi ack',b:'<p>Nếu consumer crash hoặc mất kết nối khi message còn unacked, broker đưa message về Ready và giao lại, có thể cho consumer khác.</p><p>Không mất gì, nhưng việc có thể chạy hai lần, nên consumer phải idempotent.</p>'},
+ {s:'DLQ',t:'nack không requeue: vào dead-letter',b:'<p>Message không bao giờ xử lý được (JSON hỏng, thiếu dữ liệu) không được lặp mãi. <code>ch.nack(msg, false, false)</code> từ chối mà không requeue, và dead-letter exchange của queue chuyển nó vào DLQ để kiểm tra.</p><p><code>nack(msg, false, true)</code> đưa message trở lại queue: cẩn thận, đó là vòng lặp nóng.</p>'},
+ {s:'Prefetch',t:'Prefetch: chia việc công bằng',b:'<p><code>await ch.prefetch(5)</code> giới hạn số message unacked mà mỗi consumer giữ. Broker ngừng gửi khi đủ 5, và message tiếp theo đi tới consumer nào ack trước.</p><p>Không giới hạn thì một consumer có thể ôm hết. <code>1</code> công bằng nhất nhưng chậm. 5 đến 50 là khoảng hợp lý cho việc nặng I/O.</p>'},
+ {s:'Restart',t:'Message có sống sót khi broker restart?',b:tbl(['Exchange','Queue','Message','Sau restart'],[['durable','durable','persistent','còn nguyên'],['durable','durable','transient','queue rỗng, không báo lỗi'],['durable','transient','persistent','queue bị xoá'],['transient','durable','persistent','mất binding, publish mới bị bỏ']])+'<p><strong>Durable</strong>: định nghĩa còn sau restart. <strong>Persistent</strong>: nội dung được ghi xuống đĩa. amqplib mặc định <code>persistent: false</code>, nên luôn phải đặt. Quorum queue luôn durable.</p>'}]},
+'order-demo':{t:'Order events, chạy thật',d:'Demo trong buổi học: một topic exchange, mỗi service một durable queue, hai worker email dùng chung một queue.',M:['email','notification','analytics'],
+ learn:['Chạy RabbitMQ bằng Docker Compose và Management UI','Event envelope JSON với ack thủ công','Competing consumers trong một service','Topic routing giữa các service','Một service tạm tắt mà không mất event'],
+ s:[{s:'Chuẩn bị',t:'Khởi động broker và bốn consumer',b:pre('npm run infra:up\ncd order_events_demo\nnode receive_order_events.js email order.created   # T1\nnode receive_order_events.js email order.created   # T2\nnode receive_order_events.js notification "order.*" # T3\nnode receive_order_events.js analytics "#"          # T4')+'<p>Mỗi service tạo một quorum queue durable tên <code>order_events.&lt;service&gt;</code>, bind với pattern của mình và đặt <code>prefetch(1)</code>.</p>'},
+ {s:'Created ×4',t:'Gửi order.created bốn lần',b:'<p>Hai instance email <strong>chia nhau</strong> xử lý, mỗi bên khoảng hai event. Notification và analytics <strong>mỗi bên nhận đủ bốn</strong>: mỗi service một bản copy.</p>',k:'Pub/Sub giữa các service, competing consumers trong một service.'},
+ {s:'order.paid',t:'Gửi order.paid',m:['bỏ qua','đã nhận','đã nhận'],b:'<p><code>order.paid</code> không khớp binding <code>order.created</code> của email, nên email không bao giờ thấy event này. <code>order.*</code> và <code>#</code> đều khớp.</p>'},
+ {s:'payment.failed',t:'Gửi order.payment.failed',m:['bỏ qua','bỏ qua','đã nhận'],b:'<p><code>order.*</code> chỉ khớp đúng một từ sau <code>order</code>, nên notification bỏ qua key ba từ này. Chỉ analytics, bind bằng <code>#</code>, nhận được.</p>'},
+ {s:'Offline',t:'Tắt cả hai worker email',pill:'Ctrl+C ở T1 và T2, rồi gửi order.created hai lần',m:['Ready = 2','đã nhận','đã nhận'],b:'<p>Queue là durable nên event nằm chờ. Management UI → Queues → <code>order_events.email</code> hiện <strong>Ready = 2</strong>.</p><p>Nếu bật monitoring, Grafana cho thấy số consumer về 0, <em>NoConsumers</em> bắn sau 30 s, và <em>QueueBacklog</em> bắn khi Ready vượt 10 trong 15 s.</p>'},
+ {s:'Online lại',t:'Bật lại worker: queue được xử lý hết',m:['đã giao 2','—','—'],b:'<p>Bật lại T1 và nó nhận ngay cả hai event đang chờ. Không mất gì trong lúc service tắt.</p><p>So với các demo tutorial: queue tạm thời exclusive biến mất cùng consumer, và message gửi trong lúc đó bị mất.</p>'},
+ {s:'Giới hạn',t:'Demo này còn thiếu gì',b:'<ul><li>Chưa có retry, DLQ hay idempotency: consumer thật phải xử lý message trùng và tách poison message ra riêng.</li><li>Một broker node chỉ để học. Production cần cluster 3 node với quorum queue, TLS, mỗi service một user và dùng policy thay vì hard-code tham số queue.</li><li>Có monitoring và alert ngay từ ngày đầu.</li></ul>'}]},
+'failure-modes':{t:'Message bị mất ở đâu',d:'Năm chỗ message có thể bị mất, bị trùng hoặc bị kẹt, và cách khắc phục từng chỗ.',M:['Đã publish','Đã lưu','Đã xử lý'],
+ learn:['Publisher confirm','mandatory + return handler','Durable, persistent, quorum','Ack sau khi xong việc + consumer idempotent','Retry có giới hạn, DLQ và alert'],
+ s:[{s:'Publish',t:'1 · Mất trên đường tới broker',m:['đã gửi?','không','—'],b:'<p>Mạng chập chờn hoặc broker sập đúng lúc publish. Không có xác nhận, producer vẫn tưởng message đã được gửi.</p>',k:'Cách sửa: publisher confirm (createConfirmChannel + waitForConfirms) và retry.'},
+ {s:'Không route',t:'2 · Mất: không binding nào khớp',m:['có','không','—'],b:'<p>Routing key không khớp binding nào, nên exchange lặng lẽ bỏ message. Lệnh publish vẫn trông như thành công.</p>',k:'Cách sửa: publish với mandatory: true và xử lý message bị trả về.'},
+ {s:'Restart',t:'3 · Mất: broker restart',m:['có','mất','—'],b:'<p>Broker restart. Queue không durable biến mất, và message không persistent trong đó cũng mất theo.</p>',k:'Cách sửa: durable exchange + durable queue + persistent message, tốt nhất là quorum queue trên cluster 3 node.'},
+ {s:'Hai lần',t:'4 · Trùng: crash trước khi ack',m:['có','có','hai lần'],b:'<p>Consumer làm xong việc rồi crash trước khi ack. Broker giao lại, và việc chạy hai lần: hai email, hai lần trừ tiền.</p>',k:'Cách sửa: ack sau khi xong việc, và làm consumer idempotent.'},
+ {s:'Kẹt',t:'5 · Kẹt: poison message',m:['có','có','tạm giữ'],b:'<p>Một message cứ lỗi mãi: do bug, dữ liệu hỏng, bên thứ ba sập. Requeue mãi mãi sẽ chặn queue và đốt CPU.</p>',k:'Cách sửa: retry có giới hạn kèm backoff, sau đó chuyển vào DLQ, và alert khi DLQ có message.'},
+ {s:'Tổng kết',t:'At-least-once + idempotency = coi như đúng một lần',m:['đã confirm','durable','một lần'],b:tbl(['Ở đâu','Cách sửa'],[['Mất khi publish','publisher confirm + retry'],['Không route được','mandatory + return handler'],['Broker crash','durable + persistent + quorum'],['Crash trước khi ack','ack sau khi xong + idempotency'],['Poison message','retry có giới hạn + DLQ + alert']])}]},
+'idempotency':{t:'Idempotency và thứ tự',d:'Làm cho message trùng trở nên vô hại, và xác định bạn thực sự cần đảm bảo thứ tự đến mức nào.',M:['Trạng thái đơn','Version','Kết quả'],
+ learn:['Loại trùng bằng eventId','RabbitMQ đảm bảo thứ tự đến đâu, và điều gì phá vỡ nó','Kiểm tra version và chỉ cho trạng thái đi tới'],
+ s:[{s:'Trùng',t:'Cùng một event đến hai lần',m:['PAID','—','trừ tiền 2 lần'],b:'<p>At-least-once delivery nghĩa là chắc chắn sẽ có trùng lặp: giao lại sau khi crash, producer retry sau khi mất confirm.</p>'},
+ {s:'Loại trùng',t:'Ghi nhớ các eventId đã xử lý',m:['PAID','—','một lần'],b:pre("INSERT INTO processed_events (event_id)\nVALUES ($1)\nON CONFLICT DO NOTHING;\n-- 0 dòng được insert: đã xử lý rồi, chỉ cần ack")+'<p>Thực hiện lệnh insert và cập nhật nghiệp vụ trong cùng một transaction.</p>',k:'At-least-once + idempotency = coi như đúng một lần.'},
+ {s:'Lộn xộn',t:'Hai worker xong không theo thứ tự',m:['PENDING','—','sai'],b:'<p>RabbitMQ giữ FIFO cho message publish trên một channel vào một queue. Competing consumers, prefetch lớn hơn 1, retry và nhiều producer đều phá vỡ điều đó.</p><p>Ở đây worker 1 chậm, nên trạng thái PENDING cũ ghi đè lên PAID.</p>'},
+ {s:'Version',t:'Bỏ qua event cũ',m:['PAID','2','bỏ qua v1'],b:pre("UPDATE orders SET status = $2, version = $3\nWHERE id = $1 AND version < $3;\n-- 0 dòng được update: event cũ, bỏ qua")+'<p>Producer gắn version cho mỗi event.</p>'},
+ {s:'Chỉ đi tới',t:'Trạng thái chỉ đi tới',m:['PAID','2','an toàn'],b:pre("UPDATE orders SET status = 'PAID'\nWHERE id = $1 AND status = 'PENDING';")+tbl(['Nhu cầu','Cách làm','Cái giá'],[['Thứ tự chặt, lưu lượng thấp','1 consumer + prefetch(1), hoặc Single Active Consumer','không xử lý song song'],['Chấp nhận lộn xộn','gắn version cho event, bỏ qua bản cũ','producer phải đặt version'],['Tốt nhất','update có điều kiện từ trạng thái mong đợi','phải thiết kế từ đầu']])}]},
+'monitoring':{t:'Theo dõi những gì quan trọng',d:'Những chỉ số của queue báo cho bạn biết có sự cố trước khi user phát hiện.',M:['Ready','Consumer','Độ sâu DLQ'],
+ learn:['Độ sâu queue và tuổi của message cũ nhất','Số consumer trên mỗi queue','Độ sâu DLQ và tỉ lệ giao lại','Cảnh báo memory và disk chặn publisher'],
+ s:[{s:'Ổn định',t:'Một queue khoẻ mạnh',b:'<p>Ready luôn gần 0, consumer đang kết nối, DLQ trống. Số liệu lấy từ plugin <code>rabbitmq_prometheus</code> ở port 15692, Prometheus thu thập và Grafana vẽ biểu đồ.</p>'},
+ {s:'Tồn đọng',t:'Độ sâu queue tăng dần',b:'<p>Consumer đang bị tụt lại. Cảnh báo khi Ready trên 1 000 trong 5 phút, hoặc khi message cũ nhất đã quá 2 phút: user đang phải chờ.</p>'},
+ {s:'Không consumer',t:'Số consumer trên queue = 0',b:'<p>Worker đã chết hoặc deploy bị lỗi. Không có gì được xử lý, và cũng chẳng có lỗi nào báo ra. Cảnh báo ngay khi số này về 0.</p>'},
+ {s:'DLQ',t:'Độ sâu DLQ > 0',b:'<p>Mỗi message trong DLQ là một lỗi vĩnh viễn cần có người xem. Cảnh báo khi có bất kỳ message nào, và theo dõi tỉ lệ giao lại tăng đột biến: dấu hiệu của crash và timeout.</p>'},
+ {s:'Danh sách',t:'Cần theo dõi và cảnh báo gì',b:tbl(['Chỉ số','Ví dụ alert'],[['Độ sâu queue (Ready)','> 1 000 trong 5 phút'],['Tuổi message cũ nhất','> 2 phút'],['Unacked','đứng yên ở mức cao'],['Consumer trên mỗi queue','= 0'],['Độ sâu DLQ','> 0'],['Tỉ lệ giao lại','tăng đột biến'],['Memory / disk alarm','bất kỳ']])+'<p>Trong ứng dụng: log <code>messageId</code> và <code>correlationId</code> ở mọi bước, trace bằng OpenTelemetry, và đếm lỗi theo nguyên nhân.</p>'}]},
+'takeaways':{t:'Những điều cần nhớ',d:'Toàn bộ buổi học trong mười dòng, và cách làm nào hợp với bài toán nào.',M:['Pattern','Đảm bảo','Phản hồi'],
+ learn:['Mười khái niệm cốt lõi','Trade-off kiến trúc cho các tình huống thực tế'],
+ s:[{s:'1–5',t:'Khái niệm 1 đến 5',b:'<ol><li><strong>Event</strong> là sự thật ở thì quá khứ; producer không biết consumer.</li><li><strong>Async</strong> cho tác vụ phụ, <strong>sync</strong> khi cần câu trả lời ngay.</li><li><strong>Work queue</strong>: một trong N worker. <strong>Pub/Sub</strong>: mọi subscriber.</li><li><strong>Queue</strong> xoá khi ack; <strong>log</strong> lưu lại và replay được.</li><li>RabbitMQ: producer → <strong>exchange</strong> → <strong>binding</strong> → <strong>queue</strong> → consumer.</li></ol>'},
+ {s:'6–10',t:'Khái niệm 6 đến 10',b:'<ol start="6"><li><strong>direct</strong> = khớp chính xác, <strong>fanout</strong> = tất cả, <strong>topic</strong> = pattern <code>*</code> / <code>#</code>.</li><li><strong>Confirm</strong> (broker đã nhận) ≠ <strong>ack</strong> (consumer đã xử lý xong).</li><li>Durable + persistent + confirm (+ quorum) để sống sót qua restart.</li><li><strong>Retry có giới hạn</strong> kèm backoff, sau đó vào <strong>DLQ</strong>, và theo dõi nó.</li><li><strong>At-least-once + idempotency</strong> = coi như đúng một lần.</li></ol>'},
+ {s:'Trade-off',t:'Chọn cách làm, chấp nhận cái giá',b:tbl(['Tình huống','Cách làm','Chấp nhận'],[['Email / push xác nhận đơn','work queue + retry + DLQ','email đến chậm vài giây'],['Một event, nhiều service','topic exchange, mỗi service một queue','eventual consistency'],['Ảnh, video, báo cáo','work queue, worker tự scale','UI cần trạng thái pending'],['Webhook thanh toán','lưu webhook gốc → queue → handler idempotent','thêm storage + job đối soát'],['Analytics, audit, replay','Kafka hoặc RabbitMQ Streams','chi phí vận hành cao hơn'],['Kiểm tra tồn kho / giá khi checkout','gọi API đồng bộ','coupling'],['Giao dịch nhiều bước','Saga (event + bù trừ) + outbox','phức tạp hơn']])}]}
+},
+demos:[
+ {t:'Khởi động broker',sub:'Docker Desktop (hoặc Colima), Node.js 20+, port 5672 và 15672 còn trống.',w:'Management UI tại http://localhost:15672, với user và mật khẩu trong docker-compose.yml (chỉ dùng local).'},
+ {t:'Work queue',sub:'basic_demo · default exchange · queue hello (durable, quorum)',c:'node basic_demo/receive.js   # T1\nnode basic_demo/receive.js   # T2\nnode basic_demo/send.js      # chạy vài lần',w:'Message được chia giữa T1 và T2, không bị nhân đôi. Tắt cả hai rồi gửi tiếp: queue hello hiện Ready > 0 cho đến khi có worker chạy lại.'},
+ {t:'Pub/Sub',sub:'publish_subscribe_demo · logs (fanout) · queue tạm thời, exclusive',w:'Cả hai terminal đều in message. Queue amq.gen-… của mỗi consumer biến mất cùng nó, nên message gửi lúc consumer offline sẽ mất.'},
+ {t:'Routing',sub:'routing_demo · direct_logs (direct)',w:'error tới cả T1 và T2, info chỉ tới T2: routing key phải bằng đúng binding key.'},
+ {t:'Topic',sub:'topic_exchange_demo · topic_logs (topic)',w:'* khớp đúng một từ, # khớp không hoặc nhiều từ.'},
+ {t:'Order events',sub:'order_events_demo · order_events (topic) · mỗi service một quorum queue durable',w:'Các instance email chia nhau event, các service khác mỗi bên nhận đủ mọi bản copy. Tắt email, gửi hai lần: Ready = 2 cho đến khi email chạy lại.'},
+ {t:'Monitoring (tuỳ chọn)',sub:'Prometheus + Grafana + alert rule',w:'Grafana http://localhost:3001 · Prometheus alerts http://localhost:9090/alerts · metrics gốc http://localhost:15692/metrics. Tắt consumer email: NoConsumers bắn sau 30 s, QueueBacklog bắn khi Ready > 10 trong 15 s.'},
+ {t:'Reset và dừng',sub:'Giữa các demo, và khi đã xong',c:'npm run broker:reset   # xoá mọi exchange, queue, message\nnpm run infra:down     # dừng container, giữ dữ liệu\nnpm run reset          # dừng và xoá volume dữ liệu',w:'Tắt các consumer đang chạy trước khi broker:reset: chúng sẽ bị ngắt kết nối.'}],
+cheats:[
+ {t:'Các loại exchange',b:tbl(['Loại','Gửi tới queue có binding…','Dùng cho'],[['default ("")','tên queue = routing key','gửi thẳng tới một queue'],['direct','bằng đúng routing key','loại task, mức độ, tenant'],['fanout','bỏ qua key','broadcast, invalidate cache'],['topic','pattern: * một từ, # không hoặc nhiều từ','event theo domain: order.*, #.failed']])},
+ {t:'Consumer acknowledgement',b:tbl(['Lệnh','Tác dụng'],[['ack(msg)','xong, xoá'],['nack(msg, false, true)','trả về queue (nguy cơ vòng lặp nóng)'],['nack(msg, false, false)','vào dead-letter hoặc bị bỏ'],['noAck: true','xoá khi gửi; crash = mất']])+pre("await ch.prefetch(5);\nawait ch.consume(q, async (msg) => {\n  try { await work(msg); ch.ack(msg); }\n  catch { ch.nack(msg, false, false); }\n}, { noAck: false });")},
+ {t:'Sống sót qua restart',b:tbl(['Exchange','Queue','Message','Kết quả'],[['durable','durable','persistent','còn nguyên'],['durable','durable','transient','queue rỗng'],['durable','transient','persistent','mất queue'],['transient','durable','persistent','mất binding']])+'<p>amqplib: mặc định <code>durable: true</code>, mặc định <code>persistent: false</code>. Luôn đặt persistent.</p>'},
+ {t:'Prefetch',b:tbl(['prefetch','Tác dụng'],[['0 (không giới hạn)','một consumer có thể ôm hết'],['1','công bằng nhất, từng cái một, chậm'],['5–50','mặc định tốt cho việc nặng I/O'],['cao hơn','throughput cao hơn, giao lại nhiều hơn khi crash']])},
+ {t:'RabbitMQ, Redis Streams và Kafka',b:tbl(['','RabbitMQ','Redis Streams','Apache Kafka'],[['Mô hình','exchange + queue','stream append-only trong Redis','log phân tán, chia partition'],['Routing','direct, fanout, topic','chỉ theo stream key','topic + partition key'],['Sau khi consume','xoá khi ack','giữ đến khi trim (MAXLEN)','giữ theo thời gian / dung lượng'],['Consumer','push, cạnh tranh, ack từng message','group, XREADGROUP + XACK','group, offset theo partition'],['Thứ tự','FIFO mỗi queue (một consumer)','mỗi stream','mỗi partition'],['Replay','chỉ với Streams','theo ID','theo offset / timestamp'],['Vận hành','trung bình (CloudAMQP, Amazon MQ)','thấp nếu đã chạy Redis','cao (hoặc Confluent, MSK, Aiven)'],['Hợp nhất cho','task, workflow, routing phức tạp','stream nhẹ, team nhỏ','streaming, analytics, CDC, event sourcing']])},
+ {t:'Message bị mất ở đâu',b:tbl(['Lỗi','Cách sửa'],[['mất khi publish','publisher confirm + retry'],['không route được','mandatory + return handler'],['broker crash','durable + persistent + quorum'],['crash trước khi ack','ack sau khi xong + idempotency'],['poison message','retry có giới hạn + DLQ + alert']])},
+ {t:'Monitoring',b:tbl(['Chỉ số','Alert'],[['Ready','> 1 000 trong 5 phút'],['Tuổi message cũ nhất','> 2 phút'],['Unacked','đứng yên ở mức cao'],['Consumer','= 0'],['Độ sâu DLQ','> 0'],['Tỉ lệ giao lại','tăng đột biến'],['Memory / disk alarm','bất kỳ']])},
+ {t:'Port và kết nối',b:tbl(['Port','Dùng cho'],[['5672','AMQP: ứng dụng của bạn'],['5671','AMQP qua TLS'],['15672','Management UI + HTTP API'],['15692','Prometheus metrics']])+pre('amqp://user:pass@host:5672/vhost')},
+ {t:'Thứ tự',b:'<p>Được đảm bảo: message trên <strong>một channel</strong> vào <strong>một queue</strong> được xếp đúng thứ tự. Bị phá vỡ bởi competing consumers, prefetch > 1, retry và nhiều producer.</p>'+pre("UPDATE orders SET status = $2, version = $3\nWHERE id = $1 AND version < $3;")}]};
+
+
+const LIMITS_EN='<ul><li>The demos have no retry, no DLQ and no idempotency. A real consumer must handle duplicates and park poison messages.</li><li>Tutorial demos 2 to 4 use non-durable exchanges and temporary queues on purpose. Domain events need durable exchanges, quorum queues and persistent messages, as in the order events demo.</li><li>A single broker node is for learning. Production: a 3-node cluster with quorum queues, TLS, one user per service, policies, monitoring and alerts.</li></ul>';
+const LIMITS_VI='<ul><li>Các demo chưa có retry, DLQ hay idempotency. Consumer thật phải xử lý message trùng và tách poison message ra riêng.</li><li>Demo tutorial 2 đến 4 cố ý dùng exchange không durable và queue tạm thời. Domain event cần exchange durable, quorum queue và message persistent, như trong demo order events.</li><li>Một broker node chỉ để học. Production: cluster 3 node với quorum queue, TLS, mỗi service một user, policy, monitoring và alert.</li></ul>';
+
+window.COURSE={
+ id:'eda-rabbitmq',
+ title:'EDA Course: Event-Driven Architecture with RabbitMQ',
+ brand:{text:'EDA',mark:'Course',icon:'<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 4h14l6 11-6 11H8L2 15z" fill="var(--orange)" stroke="var(--ink)" stroke-width="1.8"/><circle cx="10" cy="15" r="2.4" fill="var(--ink)"/><path d="M13 15h8m-3-3 3 3-3 3" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/></svg>'},
+ badge:{top:'Engineering course',bottom:'8 hours · Node.js'},
+ footer:'Event-Driven Architecture with Message Queues · Node.js + amqplib + RabbitMQ 4',
+ lang:'en',langs:['en','vi'],start:'why-async',
+ modules:MODS,
+ lessons:L,
+ pages:[
+  {id:'demos',icon:'terminal',label:'Demos',title:'Run the demos',
+   intro:'The Node.js + RabbitMQ demos that go with the lessons. Each folder adds one concept on top of the previous one. Run every script from the <code>demo</code> folder.',
+   cards:[...DEMOS,{t:'Honest limitations',sub:'Say these out loud in the course.',b:LIMITS_EN,wide:1}]},
+  {id:'cheatsheet',icon:'sheet',label:'Cheatsheet',title:'Cheatsheet',
+   intro:'Everything you need on one page when you design a queue, review a consumer or get paged at night.',cards:CHEATS}
+ ],
+ i18n:{vi:{
+  badge:{top:'Khóa học kỹ thuật',bottom:'8 giờ · Node.js'},
+  footer:'Event-Driven Architecture với Message Queue · Node.js + amqplib + RabbitMQ 4',
+  modules:VI.mods,
+  lessons:VI.L,
+  pages:{
+   demos:{label:'Demo',title:'Chạy các demo',intro:'Các demo Node.js + RabbitMQ đi kèm bài học. Mỗi thư mục thêm một khái niệm dựa trên thư mục trước. Chạy mọi script từ thư mục <code>demo</code>.',
+    cards:[...VI.demos,{t:'Giới hạn cần nói rõ',sub:'Hãy nói rõ những điều này trong buổi học.',b:LIMITS_VI}]},
+   cheatsheet:{label:'Tra cứu',title:'Tra cứu nhanh',intro:'Mọi thứ bạn cần trên một trang khi thiết kế queue, review consumer hay bị gọi dậy lúc nửa đêm.',cards:VI.cheats}
+  }
+ }}
+};
+
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" aria-label="Home">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 4h14l6 11-6 11H8L2 15z" fill="var(--orange)" stroke="var(--ink)" stroke-width="1.8"/><circle cx="10" cy="15" r="2.4" fill="var(--ink)"/><path d="M13 15h8m-3-3 3 3-3 3" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span id="brand"></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <div class="tools">
+    <div class="search">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+      <input id="q" type="search" autocomplete="off" aria-label="Search lessons">
+      <div class="results" id="results" role="listbox"></div>
+    </div>
+    <div class="langwrap" id="langwrap">
+      <button class="langbtn" id="langbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langpanel"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span id="langcode"></span><svg class="i chev2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="langpanel" id="langpanel" role="menu" aria-labelledby="langhead" hidden><div class="langhead" id="langhead" data-t="language"></div><div class="langgrid" id="langgrid"></div></div>
+    </div>
+    <button class="iconbtn" id="theme"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <div class="badge" id="badge"></div>
+  </div>
+</header>
+
+<main id="view-learn" class="learn">
+  <aside class="panel side">
+    <details id="course" open>
+      <summary><svg class="i" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z" fill="currentColor"/></svg><b data-t="course" style="font-weight:inherit"></b><span id="lcount"></span></summary>
+      <div id="tree"></div>
+      <div class="prog"><div><span data-t="progress"></span><span id="pcount">0 / 0</span></div><div class="bar"><i id="pbar" style="width:0"></i></div></div>
+    </details>
+  </aside>
+
+  <section class="panel center">
+    <div class="crumb" id="crumb"></div>
+    <div class="head"><h1 id="ltitle"></h1><div class="chips" id="chips"></div></div>
+    <p class="desc" id="ldesc"></p>
+    <div class="stage">
+      <div class="bar2">
+        <div class="mets" id="mets"></div>
+        <div class="ctl">
+          <button class="btn" id="replay"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg><span data-t="replay"></span></button>
+          <button class="btn" id="pause"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span></span></button>
+        </div>
+      </div>
+      <div class="figwrap"><div class="fig"><svg id="svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Animated diagram"></svg></div></div>
+      <div class="legend">
+        <span><i style="background:var(--p-req)"></i><span data-t="lgReq"></span></span>
+        <span><i style="background:var(--p-res)"></i><span data-t="lgRes"></span></span>
+        <span><i style="background:var(--p-evt)"></i><span data-t="lgEvt"></span></span>
+        <span><i style="background:var(--p-err)"></i><span data-t="lgErr"></span></span>
+      </div>
+    </div>
+    <div class="panel steps">
+      <header><b data-t="inLesson"></b><span id="stepof"></span></header>
+      <div class="track" id="track"></div>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="panel card">
+      <div class="stephead"><span id="stepn"></span><span class="tag" id="tag"></span></div>
+      <h2 id="stitle"></h2>
+      <div class="body" id="sbody"></div>
+      <div class="key" id="key"><svg class="i" viewBox="0 0 24 24" style="color:var(--violet-ink)"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/></svg><div><small data-t="key"></small><span id="keytext"></span></div></div>
+      <div class="nav2">
+        <button class="btn" id="back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span data-t="back"></span></button>
+        <button class="btn go" id="next"><span id="nextlbl"></span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="panel card learnlist">
+      <h3 data-t="learnH"></h3>
+      <div id="learn"></div>
+    </div>
+  </aside>
+</main>
+<div id="pages"></div>
+<footer class="foot" id="foot"></footer>
+
+<script>
+{
+/* lesson-stage engine: renders window.COURSE (see references/course-format.md). Edit course.js, not this. */
+const C=window.COURSE;const {pre}=window.LessonKit;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KEY=k=>(C.id||'course')+'-'+k;
+const MODS=C.modules,L=C.lessons,PAGES=C.pages||[],ORDER=MODS.flatMap(m=>m.ls);
+const LANGS=C.langs||[C.lang||'en'],BASE=C.lang||LANGS[0];
+
+/* ---------- UI strings (course.ui / i18n[lang].ui override these) ---------- */
+const UI={
+ en:{learn:'Learn',search:'Search lessons…',course:'Course',lessons:'{a} lessons',progress:'Progress',replay:'Replay',pause:'Pause',play:'Play',
+  lgReq:'request / command',lgRes:'response / ack',lgEvt:'event',lgErr:'failure',inLesson:'In this lesson',stepOf:'Step {a} of {b}',stepN:'Step {a} / {b}',key:'Key idea',back:'Back',next:'Next: ',nextLesson:'Next lesson',finish:'Finish',
+  hint:'<kbd>←</kbd> <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause',learnH:"You'll learn",crumb:'Lesson {a} of {b}',min:'min',steps:'steps',
+  Beginner:'Beginner',Intermediate:'Intermediate',Advanced:'Advanced','All levels':'All levels',
+  tagSTEP:'Concept',tagPROBLEM:'Problem',tagIDEA:'Idea',tagFIX:'Fix',tagDEMO:'Demo',tagRECAP:'Recap',
+  language:'Language',noMatch:'No lessons match',copy:'Copy',copied:'Copied',copyFail:'Select and copy',walk:'Walk through it step by step',theme:'Switch light or dark theme'},
+ vi:{learn:'Học',search:'Tìm bài học…',course:'Khoá học',lessons:'{a} bài',progress:'Tiến độ',replay:'Phát lại',pause:'Tạm dừng',play:'Tiếp tục',
+  lgReq:'request / command',lgRes:'response / ack',lgEvt:'event',lgErr:'lỗi',inLesson:'Trong bài này',stepOf:'Bước {a} / {b}',stepN:'Bước {a} / {b}',key:'Ý chính',back:'Quay lại',next:'Tiếp: ',nextLesson:'Bài tiếp theo',finish:'Hoàn thành',
+  hint:'<kbd>←</kbd> <kbd>→</kbd> chuyển bước · <kbd>R</kbd> phát lại · <kbd>Space</kbd> tạm dừng',learnH:'Bạn sẽ học',crumb:'Bài {a} / {b}',min:'phút',steps:'bước',
+  Beginner:'Cơ bản',Intermediate:'Trung cấp',Advanced:'Nâng cao','All levels':'Mọi cấp độ',
+  tagSTEP:'Khái niệm',tagPROBLEM:'Vấn đề',tagIDEA:'Ý tưởng',tagFIX:'Giải pháp',tagDEMO:'Demo',tagRECAP:'Tổng kết',
+  language:'Ngôn ngữ',noMatch:'Không có bài nào khớp',copy:'Sao chép',copied:'Đã sao chép',copyFail:'Hãy chọn và sao chép',walk:'Xem từng bước',theme:'Đổi giao diện sáng hoặc tối'}};
+let lang=store.get(KEY('lang'),null);
+if(!LANGS.includes(lang)){const nav=(navigator.language||'').slice(0,2).toLowerCase();lang=LANGS.includes(nav)?nav:BASE;}
+const X=()=>lang===BASE?null:(C.i18n||{})[lang]||null;
+const tr=(k,a,b)=>{const x=X();const v=x?x.ui?.[k]??UI[lang]?.[k]??C.ui?.[k]??UI.en[k]:C.ui?.[k]??UI[lang]?.[k]??UI.en[k];return String(v??k).replace('{a}',a).replace('{b}',b)};
+const meta=k=>X()?.[k]??C[k];
+const modT=m=>X()?.modules?.[m.id]??m.t;
+const pageT=p=>{const o=X()?.pages?.[p.id]||{};return {...p,...o,cards:p.cards.map((c,i)=>({...c,...(o.cards?.[i]||{})}))}};
+
+/* ---------- state ---------- */
+let done=new Set(store.get(KEY('done'),[]).filter(id=>L[id]));
+let checks=store.get(KEY('checks'),{});
+let cur=L[C.start]?C.start:ORDER[0],step=0,paused=false,t0=performance.now(),pauseAt=0,prevOn=new Set(),pk=[],cycle=3,IDX=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* resolve per-language text and inherited step state (on, e, q, m carry forward) */
+function build(){
+ for(const id of ORDER){const l=L[id],v=X()?.lessons?.[id];
+  l.T=v?.t||l.t;l.D=v?.d||l.d;l.LEARN=v?.learn||l.learn||[];l.MM=v?.M||l.M||[];
+  let on=null,e=[],q={},m=(l.M||[]).map(()=>'—');
+  l.R=l.s.map((s0,i)=>{const st={...s0,...(v?.s?.[i]||{})};if('on' in st)on=st.on;if(st.e)e=st.e;if(st.q)q={...q,...st.q};if(st.m)m=st.m;
+   return {...st,on:on?new Set(on):new Set(Object.keys(l.n)),e,q:{...q},m,f:st.f||[],bad:new Set(st.bad||[])};});}
+ IDX=ORDER.map(id=>({id,t:L[id].T,txt:(L[id].T+' '+L[id].D+' '+L[id].R.map(s=>s.t+' '+s.b).join(' ')).replace(/<[^>]+>/g,' ').toLowerCase()}));
+}
+
+/* ---------- chrome: brand, nav, language switch, page shells ---------- */
+const ICON={book:'<path d="M3 5c3-1.5 6-1.5 9 1 3-2.5 6-2.5 9-1v14c-3-1.5-6-1.5-9 1-3-2.5-6-2.5-9-1z"/><path d="M12 6v14"/>',terminal:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/>',sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',flask:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 15h9"/>'};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]||ICON.sheet}</svg>`;
+$('nav').innerHTML=`<a id="nav-learn" href="#${cur}">${icon('book')}<span></span></a>`+PAGES.map(p=>`<a id="nav-${p.id}" href="#${p.id}">${icon(p.icon)}<span></span></a>`).join('');
+$('pages').innerHTML=PAGES.map(p=>`<main id="view-${p.id}" class="page" hidden><h1></h1><p class="intro"></p><div class="grid"></div></main>`).join('');
+/* language picker: native + English names come from Intl.DisplayNames; course.langNames can override */
+const BADGE={uk:'UA','zh-hans':'简','zh-hant':'繁','zh-cn':'简','zh-tw':'繁','zh-hk':'繁'};
+const NAMES={id:{native:'Bahasa Indonesia'},'zh-Hans':{english:'Chinese (Simplified)'},'zh-Hant':{english:'Chinese (Traditional)'},'zh-CN':{english:'Chinese (Simplified)'},'zh-TW':{english:'Chinese (Traditional)'}};
+const dn=(code,inLang)=>{try{return new Intl.DisplayNames([inLang],{type:'language'}).of(code)||code}catch(e){return code}};
+const LINFO=Object.fromEntries(LANGS.map(c=>{const o={...NAMES[c],...(C.langNames||{})[c]},nat=o.native||dn(c,c);return [c,{badge:o.badge||BADGE[c.toLowerCase()]||c.toUpperCase(),native:nat.charAt(0).toLocaleUpperCase(c)+nat.slice(1),english:o.english||dn(c,'en')}]}));
+const CHECK='<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+if(LANGS.length>1)$('langgrid').innerHTML=LANGS.map(c=>`<button class="langopt" role="menuitemradio" aria-checked="false" data-lang="${esc(c)}" lang="${esc(c)}"><span class="code"></span><span><b>${esc(LINFO[c].native)}</b><small lang="en">${esc(LINFO[c].english)}</small></span></button>`).join('');else $('langwrap').remove();
+function placeLang(){const b=$('langbtn').getBoundingClientRect(),p=$('langpanel');const two=LANGS.length>6,w=Math.min(two?640:340,innerWidth-32);
+ p.style.width=w+'px';p.style.top=Math.round(b.bottom+8)+'px';p.style.left=Math.round(Math.max(16,Math.min(b.right-w,innerWidth-16-w)))+'px';
+ const cols=two&&w>=480?2:1,g=$('langgrid');g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;g.style.gridTemplateRows=`repeat(${Math.ceil(LANGS.length/cols)},auto)`;g.style.gridAutoFlow='column';}
+function openLang(v){if(!$('langpanel'))return;$('langpanel').hidden=!v;$('langbtn').setAttribute('aria-expanded',v);if(v){placeLang();($('langgrid').querySelector('[aria-checked=true]')||$('langgrid').firstElementChild)?.focus()}}
+const SW=['var(--green)','var(--mint)','var(--violet)','var(--orange)','var(--sky)','var(--sand)','var(--rose)','var(--card)'];
+let PC={};
+function renderChrome(){const r=document.documentElement;r.lang=lang;document.title=meta('title');
+ const b=meta('brand')||{};$('brand').innerHTML=`${esc(b.text||'')} ${b.mark?`<mark>${esc(b.mark)}</mark>`:''}`;
+ const g=meta('badge');$('badge').hidden=!g;if(g)$('badge').innerHTML=`<span>${esc(g.top||'')}</span><b>${esc(g.bottom||'')}</b>`;
+ $('foot').textContent=meta('footer')||'';
+ $('nav-learn').querySelector('span').textContent=tr('learn');
+ for(const el of document.querySelectorAll('[data-t]'))el.textContent=tr(el.dataset.t);
+ $('q').placeholder=tr('search');$('hint').innerHTML=tr('hint');$('theme').setAttribute('aria-label',tr('theme'));
+ $('pause').querySelector('span').textContent=paused?tr('play'):tr('pause');
+ if($('langcode')){$('langcode').textContent=LINFO[lang].badge;$('langbtn').setAttribute('aria-label',tr('language')+': '+LINFO[lang].native);for(const x of document.querySelectorAll('.langopt')){const on=x.dataset.lang===lang;x.setAttribute('aria-checked',on);x.querySelector('.code').innerHTML=on?CHECK:esc(LINFO[x.dataset.lang].badge)}}
+ PC={};for(const p0 of PAGES){const p=pageT(p0);PC[p.id]=p;const v=$('view-'+p.id);
+  $('nav-'+p.id).querySelector('span').textContent=p.label||p.title;v.querySelector('h1').textContent=p.title||p.label;v.querySelector('.intro').innerHTML=p.intro||'';
+  v.querySelector('.grid').innerHTML=p.cards.map((c,i)=>`<article class="panel box${c.wide?' wide':''}"><h2>${c.n!=null?`<span class="num" style="background:${SW[i%SW.length]}">${esc(c.n)}</span>`:''}${esc(c.t)}</h2>${c.sub?`<p class="sub">${esc(c.sub)}</p>`:''}${c.c?`<div class="pre"><button class="cp" data-p="${p.id}" data-i="${i}">${tr('copy')}</button>${pre(c.c)}</div>`:''}${c.b?`<div class="body">${c.b}</div>`:''}${c.w?`<p>${esc(c.w)}</p>`:''}${c.lesson&&L[c.lesson]?`<a class="btn go" href="#${c.lesson}">${tr('walk')}</a>`:''}</article>`).join('');}
+}
+$('pages').addEventListener('click',async e=>{const b=e.target.closest('.cp');if(!b)return;try{await navigator.clipboard.writeText(PC[b.dataset.p].cards[+b.dataset.i].c);b.textContent=tr('copied')}catch(err){b.textContent=tr('copyFail')}setTimeout(()=>b.textContent=tr('copy'),1600)});
+
+/* ---------- sidebar ---------- */
+const folder=c=>`<svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="${esc(c||'#e8a33a')}" stroke="var(--ink)" stroke-width="1.2"/></svg>`;
+const fileI='<svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
+const doneI='<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
+const chev='<svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+let openMods=new Set([MODS[0].id]);
+function drawTree(){
+ $('tree').innerHTML=MODS.map((m,i)=>{const c=m.ls.filter(x=>done.has(x)).length;const open=openMods.has(m.id)||m.ls.includes(cur);
+  return `<div class="mod${open?' open':''}" data-m="${m.id}"><button aria-expanded="${open}">${chev}${folder(m.c)}<span>${i+1}. ${esc(modT(m))}</span><span class="n">${c}/${m.ls.length}</span></button><ul>${m.ls.map(id=>`<li><a href="#${id}" class="${id===cur?'on':''}${done.has(id)?' done':''}">${done.has(id)?doneI:fileI}<span>${esc(L[id].T)}</span></a></li>`).join('')}</ul></div>`}).join('');
+ $('lcount').textContent=tr('lessons',ORDER.length);
+ $('pcount').textContent=done.size+' / '+ORDER.length;$('pbar').style.width=(done.size/ORDER.length*100)+'%';
+}
+$('tree').addEventListener('click',e=>{const b=e.target.closest('.mod>button');if(!b)return;const m=b.parentElement,id=m.dataset.m;
+ if(m.classList.toggle('open'))openMods.add(id);else openMods.delete(id);b.setAttribute('aria-expanded',m.classList.contains('open'))});
+
+/* ---------- diagram ---------- */
+const COL={req:'var(--p-req)',res:'var(--p-res)',evt:'var(--p-evt)',err:'var(--p-err)'};
+const KIND={service:'api',worker:'consumer',router:'exchange',hub:'exchange',store:'db',actor:'client',buffer:'queue',stream:'log',sink:'bin'};
+const FILL={client:'var(--card)',api:'var(--green)',db:'var(--sand)',ext:'var(--sky)',exchange:'var(--orange)',queue:'var(--violet)',log:'var(--violet)',consumer:'var(--mint)',dlq:'var(--rose)',bin:'var(--rose)',note:'var(--sheet)'};
+const kindOf=nd=>KIND[nd.k]||nd.k;
+function size(nd){const k=kindOf(nd);const w=nd.w||(k==='log'?290:k==='queue'||k==='exchange'?190:150);const h=k==='queue'?80:k==='log'?86:k==='exchange'?70:nd.s?64:52;return [w,h]}
+function shape(nd,w,h,fill,dx,dy,extra){const k=kindOf(nd),x=-w/2+dx,y=-h/2+dy;
+ if(k==='exchange'){const c=20;return `<path d="M${x} ${dy} L${x+c} ${y} L${x+w-c} ${y} L${x+w} ${dy} L${x+w-c} ${y+h} L${x+c} ${y+h}Z" fill="${fill}" ${extra}/>`}
+ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k==='client'||k==='consumer'?Math.min(h/2,14):12}" fill="${fill}" ${extra}/>`}
+function nodeSVG(id,nd,st){const k=kindOf(nd),[w,h]=size(nd);const bad=st.bad.has(id);const fill=bad?'var(--rose)':FILL[k]||'var(--card)';const stroke=bad?'var(--red)':'var(--ink)';
+ let s=shape(nd,w,h,'var(--drop)',2.5,3.5,'')+shape(nd,w,h,fill,0,0,`stroke="${stroke}" stroke-width="1.6"${k==='note'?' stroke-dasharray="5 4"':''}`);
+ const lab=(t,y,sz,wt,c)=>`<text x="0" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${c}">${esc(t)}</text>`;
+ if(k==='queue'){const cnt=st.q[id]||0;s+=lab(nd.l,-h/2+27,17,700,'var(--ink)');const n=8,sw=14,g=6,x0=-(n*sw+(n-1)*g)/2;
+  for(let i=0;i<n;i++)s+=`<rect x="${x0+i*(sw+g)}" y="10" width="${sw}" height="${sw}" rx="3" fill="${i<cnt?'var(--violet-ink)':'var(--sheet)'}" stroke="var(--ink2)" stroke-width="1"/>`;
+  if(nd.s)s+=lab(nd.s,h/2+20,13,400,'var(--muted)');}
+ else if(k==='log'){const cnt=st.q[id]||0;s+=lab(nd.l,-h/2+27,17,700,'var(--ink)');const n=10,cw=21,g=5,x0=-(n*cw+(n-1)*g)/2;
+  for(let i=0;i<n;i++)s+=`<rect x="${x0+i*(cw+g)}" y="8" width="${cw}" height="22" rx="3" fill="${i<cnt?'var(--violet-ink)':'var(--sheet)'}" stroke="var(--ink2)" stroke-width="1"/>`;}
+ else if(nd.s){s+=lab(nd.l,-4,17,700,'var(--ink)')+lab(nd.s,17,13,400,'var(--muted)')}
+ else s+=lab(nd.l,6,17,700,'var(--ink)');
+ if(bad)s+=`<g transform="translate(${w/2-4},${-h/2+2})"><circle r="11" fill="var(--red)" stroke="var(--ink)" stroke-width="1.4"/><path d="M-4 -4 4 4M4 -4-4 4" stroke="var(--paper)" stroke-width="2.2" stroke-linecap="round"/></g>`;
+ return `<g class="nd${prevOn.has(id)?'':' new'}" transform="translate(${nd.x},${nd.y})"><g>${s}</g></g>`}
+function seg(a,b,l){const A=l.n[a],B=l.n[b];const [aw,ah]=size(A),[bw,bh]=size(B);const dx=B.x-A.x,dy=B.y-A.y;
+ const clip=(w,h)=>Math.min(w/2/Math.abs(dx||1e-6),h/2/Math.abs(dy||1e-6));const ta=clip(aw+12,ah+12),tb=clip(bw+12,bh+12);
+ return [A.x+dx*ta,A.y+dy*ta,B.x-dx*tb,B.y-dy*tb]}
+function draw(){const l=L[cur],st=l.R[step];let s='';
+ s+='<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>';
+ for(const [a,b,lab,dash] of st.e){if(!st.on.has(a)||!st.on.has(b)||!l.n[a]||!l.n[b])continue;const [x1,y1,x2,y2]=seg(a,b,l);
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink2)" stroke-width="1.6" marker-end="url(#ar)"${dash?' stroke-dasharray="6 5"':''}/>`;
+  if(lab){const mx=(x1+x2)/2,my=(y1+y2)/2;s+=`<text x="${mx}" y="${my-9}" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink2)" stroke="var(--card)" stroke-width="5" paint-order="stroke">${esc(lab)}</text>`}}
+ for(const id of Object.keys(l.n))if(st.on.has(id))s+=nodeSVG(id,l.n[id],st);
+ if(st.pill){const w=Math.min(940,st.pill.length*9.6+56);s+=`<g transform="translate(500,30)"><rect x="${-w/2+2.5}" y="-17" width="${w}" height="38" rx="19" fill="var(--drop)"/><rect x="${-w/2}" y="-20" width="${w}" height="38" rx="19" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.6"/><text x="0" y="5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${esc(st.pill)}</text></g>`}
+ pk=st.f.filter(([a,b])=>l.n[a]&&l.n[b]).map(([a,b,c,d=0,lab])=>{const [x1,y1,x2,y2]=seg(a,b,l);return {x1,y1,x2,y2,d,c,lab}});
+ s+='<g id="pk">'+pk.map((p,i)=>`<g id="p${i}" opacity="0"><circle r="9" fill="${COL[p.c]||COL.evt}" stroke="var(--ink)" stroke-width="1.5"/>${p.lab?`<text y="-16" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(p.lab)}</text>`:''}</g>`).join('')+'</g>';
+ $('svg').innerHTML=s;pk.forEach((p,i)=>p.el=document.getElementById('p'+i));
+ cycle=pk.length?Math.max(...pk.map(p=>p.d))+1.1+1.4:1;prevOn=st.on;t0=performance.now();if(paused)pauseAt=t0;tick(t0,true);}
+const DUR=1.05;
+function tick(now,once){
+ if(!paused&&pk.length){const el=((now-t0)/1000)%cycle;
+  for(const p of pk){let k=(el-p.d)/DUR;if(reduce)k=.55;const vis=k>=0&&k<=1;
+   const err=p.c==='err',kk=err?Math.min(k,.62):k;
+   if(vis||(err&&k>1&&k<1.35)){const e=Math.min(Math.max(kk,0),1),ease=e<.5?2*e*e:1-((-2*e+2)**2)/2;const x=p.x1+(p.x2-p.x1)*ease,y=p.y1+(p.y2-p.y1)*ease;
+    p.el.setAttribute('transform',`translate(${x},${y})`);p.el.setAttribute('opacity',err&&k>.62?Math.max(0,1-(k-.62)*1.4):1)}
+   else p.el.setAttribute('opacity',0)}}
+ if(!once&&!reduce)requestAnimationFrame(tick)}
+
+/* ---------- lesson rendering ---------- */
+function render(){const l=L[cur],st=l.R[step],N=l.R.length;const mi=MODS.findIndex(m=>m.ls.includes(cur)),m=MODS[mi];
+ $('crumb').textContent=`${mi+1}. ${modT(m)} / ${tr('crumb',m.ls.indexOf(cur)+1,m.ls.length)}`;
+ $('ltitle').textContent=l.T;$('ldesc').textContent=l.D;
+ $('chips').innerHTML=(l.min?`<span class="chip" style="background:var(--orange)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${l.min} ${tr('min')}</span>`:'')+(l.lv?`<span class="chip" style="background:var(--green)">${esc(tr(l.lv))}</span>`:'')+`<span class="chip" style="background:var(--violet)">${N} ${tr('steps')}</span>`;
+ $('mets').innerHTML=l.MM.map((k,i)=>`<div class="met${i===l.MM.length-1?' hot':''}"><small>${esc(k)}</small><b>${esc(st.m[i]??'—')}</b></div>`).join('');
+ $('stepn').textContent=tr('stepN',step+1,N);const g=st.g||'STEP';$('tag').className='tag '+g;$('tag').textContent=tr('tag'+g);
+ $('stitle').textContent=st.t;$('sbody').innerHTML=st.b||'';
+ $('key').hidden=!st.k;$('keytext').innerHTML=st.k||'';
+ $('back').disabled=step===0&&ORDER.indexOf(cur)===0;
+ $('nextlbl').textContent=step<N-1?tr('next')+l.R[step+1].s:(ORDER.indexOf(cur)<ORDER.length-1?tr('nextLesson'):tr('finish'));
+ $('stepof').textContent=tr('stepOf',step+1,N);
+ $('track').innerHTML=l.R.map((r,i)=>`<button class="${i===step?'on':i<step?'past':''}" data-i="${i}" aria-label="${esc(tr('stepN',i+1,N))}: ${esc(r.s)}"><b>${i+1}</b>${esc(r.s)}</button>`).join('');
+ const c=checks[cur]||[];$('learn').innerHTML=l.LEARN.map((t,i)=>`<label><input type="checkbox" id="lc-${cur}-${i}" data-i="${i}" ${c[i]||done.has(cur)?'checked':''}><span>${esc(t)}</span></label>`).join('');
+ {const t=$('track'),o=t.querySelector('.on');if(o)t.scrollLeft=o.offsetLeft-t.clientWidth/2+o.offsetWidth/2;}
+ draw();}
+function finish(){done.add(cur);store.set(KEY('done'),[...done]);drawTree();}
+function go(d){const l=L[cur],N=l.R.length;let i=step+d;
+ if(i>=N){finish();const k=ORDER.indexOf(cur);if(k<ORDER.length-1){location.hash=ORDER[k+1];return}i=N-1;}
+ if(i<0){const k=ORDER.indexOf(cur);if(k>0){const p=ORDER[k-1];openLesson(p,L[p].R.length-1);history.replaceState(null,'','#'+p);}return}
+ step=i;if(step===N-1)finish();render();}
+function openLesson(id,s=0){if(cur!==id)prevOn=new Set();cur=id;step=s;$('nav-learn').href='#'+id;drawTree();render();}
+$('next').onclick=()=>go(1);$('back').onclick=()=>go(-1);
+$('track').addEventListener('click',e=>{const b=e.target.closest('button');if(b){step=+b.dataset.i;if(step===L[cur].R.length-1)finish();render()}});
+$('replay').onclick=()=>{prevOn=new Set();if(paused)togglePause();draw()};
+function togglePause(){paused=!paused;const now=performance.now();if(paused)pauseAt=now;else t0+=now-pauseAt;$('pause').querySelector('span').textContent=paused?tr('play'):tr('pause');}
+$('pause').onclick=togglePause;
+$('learn').addEventListener('change',e=>{const i=+e.target.dataset.i;const c=checks[cur]||[];c[i]=e.target.checked;checks[cur]=c;store.set(KEY('checks'),checks)});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,#langwrap')||$('view-learn').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);else if(e.key==='r'||e.key==='R')$('replay').click();else if(e.key===' '){e.preventDefault();togglePause()}});
+
+/* ---------- search ---------- */
+$('q').addEventListener('input',()=>{const v=$('q').value.trim().toLowerCase();const r=$('results');if(!v){r.classList.remove('show');return}
+ const hits=IDX.filter(x=>x.txt.includes(v));r.innerHTML=hits.length?hits.map(h=>`<button data-id="${h.id}">${esc(h.t)}<small>${esc(modT(MODS.find(m=>m.ls.includes(h.id))))}</small></button>`).join(''):`<button disabled>${esc(tr('noMatch'))}</button>`;r.classList.add('show')});
+$('results').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;location.hash=b.dataset.id;$('q').value='';$('results').classList.remove('show')});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('results').classList.remove('show');if(!e.target.closest('#langwrap'))openLang(false)});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('q').focus()}});
+
+/* ---------- theme + language ---------- */
+const root=document.documentElement;const th=store.get(KEY('theme'),null);if(th)root.dataset.theme=th;
+$('theme').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;root.dataset.theme=dark?'light':'dark';store.set(KEY('theme'),root.dataset.theme);draw()};
+$('langbtn')?.addEventListener('click',()=>openLang($('langpanel').hidden));
+$('langgrid')?.addEventListener('click',e=>{const b=e.target.closest('.langopt');if(!b)return;openLang(false);$('langbtn').focus();if(b.dataset.lang===lang)return;
+ lang=b.dataset.lang;store.set(KEY('lang'),lang);build();renderChrome();drawTree();render();$('q').dispatchEvent(new Event('input'))});
+$('langwrap')?.addEventListener('keydown',e=>{if($('langpanel').hidden)return;const o=[...document.querySelectorAll('.langopt')],i=o.indexOf(document.activeElement);
+ if(e.key==='Escape'){e.preventDefault();openLang(false);$('langbtn').focus()}
+ else if(['ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Home','End'].includes(e.key)&&o.length){e.preventDefault();const rows=Math.ceil(o.length/getComputedStyle($('langgrid')).gridTemplateColumns.split(' ').length);
+  const d={ArrowDown:1,ArrowUp:-1,ArrowRight:rows,ArrowLeft:-rows}[e.key];const n=e.key==='Home'?0:e.key==='End'?o.length-1:Math.min(o.length-1,Math.max(0,(i<0?0:i)+d));o[n].focus()}
+ else if(e.key==='Tab')openLang(false)});
+addEventListener('resize',()=>{if($('langpanel')&&!$('langpanel').hidden)placeLang()});
+
+/* ---------- routing: #<lesson-id> or #<page-id> ---------- */
+function route(){const h=location.hash.slice(1);const view=PC[h]?h:'learn';
+ $('view-learn').hidden=view!=='learn';$('nav-learn').classList.toggle('on',view==='learn');
+ for(const p of PAGES){$('view-'+p.id).hidden=p.id!==view;$('nav-'+p.id).classList.toggle('on',p.id===view)}
+ if(view==='learn'){const id=L[h]?h:cur;if(id!==cur||!$('svg').childNodes.length)openLesson(id);}
+ else scrollTo(0,0)}
+addEventListener('hashchange',route);
+if(innerWidth<900)$('course').open=false;
+build();renderChrome();route();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

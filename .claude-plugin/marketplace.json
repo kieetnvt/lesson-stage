@@ -1,0 +1,12 @@
+{
+  "name": "lesson-stage",
+  "description": "Interactive step-by-step course websites from your training material",
+  "owner": { "name": "YOUR_NAME" },
+  "plugins": [
+    {
+      "name": "lesson-stage",
+      "source": "./",
+      "description": "Turn slides, docs or training notes into an interactive step-by-step course website with an animated diagram stage"
+    }
+  ]
+}
