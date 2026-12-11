@@ -368,9 +368,9 @@ const LIMITS_VI='<ul><li>Các demo chưa có retry, DLQ hay idempotency. Consume
 
 window.COURSE={
  id:'eda-rabbitmq',
- title:'EDA Training',
- brand:{text:'EDA',mark:'Training'},
- badge:{top:'Engineering training',bottom:'3 hours · Node.js'},
+ title:'EDA Course',
+ brand:{text:'EDA',mark:'Course'},
+ badge:{top:'Engineering course',bottom:'3 hours · Node.js'},
  footer:'Event-Driven Architecture with Message Queues · Node.js + amqplib + RabbitMQ 4',
  lang:'en',langs:['en','vi'],start:'why-async',
  modules:MODS,
@@ -383,7 +383,7 @@ window.COURSE={
    intro:'Everything you need on one page when you design a queue, review a consumer or get paged at night.',cards:CHEATS}
  ],
  i18n:{vi:{
-  badge:{top:'Training kỹ thuật',bottom:'3 giờ · Node.js'},
+  badge:{top:'Khoá học kỹ thuật',bottom:'3 giờ · Node.js'},
   footer:'Event-Driven Architecture với Message Queue · Node.js + amqplib + RabbitMQ 4',
   modules:VI.mods,
   lessons:VI.L,

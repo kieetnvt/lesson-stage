@@ -28,9 +28,9 @@ Contents
 ```js
 window.COURSE = {
   id: 'eda-rabbitmq',            // prefix for localStorage keys (progress, theme, language). Unique per course.
-  title: 'EDA Training',         // browser tab title
-  brand: {text: 'EDA', mark: 'Training'},   // header: plain word + highlighted word
-  badge: {top: 'Engineering training', bottom: '3 hours · Node.js'},  // small header badge; omit to hide
+  title: 'EDA Course',           // browser tab title
+  brand: {text: 'EDA', mark: 'Course'},   // header: plain word + highlighted word
+  badge: {top: 'Engineering course', bottom: '3 hours · Node.js'},  // small header badge; omit to hide
   footer: 'One line about the course',
   lang: 'en',                    // language the content is written in
   langs: ['en', 'vi'],           // languages offered; a language picker appears when there are two or more
