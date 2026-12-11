@@ -79,10 +79,25 @@ npx skills add kieetnvt/lesson-stage -a codex   # only for one agent
 
 ### Claude Code plugin
 
+Inside the Claude Code terminal app:
+
 ```text
 /plugin marketplace add kieetnvt/lesson-stage
 /plugin install lesson-stage@lesson-stage
 ```
+
+If you see "`/plugin` isn't available in this environment" (for example in the VS Code or JetBrains
+extension), run the same two steps from your shell instead, then restart the extension's Claude
+session:
+
+```bash
+claude plugin marketplace add kieetnvt/lesson-stage
+claude plugin install lesson-stage@lesson-stage
+claude plugin list          # check that lesson-stage is installed and enabled
+```
+
+Update later with `claude plugin marketplace update lesson-stage` and
+`claude plugin update lesson-stage@lesson-stage`.
 
 ### Copy the folder by hand
 
@@ -358,11 +373,20 @@ npx skills add kieetnvt/lesson-stage        # cho dự án hiện tại
 npx skills add kieetnvt/lesson-stage -g     # cho mọi dự án của bạn
 ```
 
-Claude Code còn có thể cài dạng plugin:
+Claude Code còn có thể cài dạng plugin, gõ trong Claude Code ở terminal:
 
 ```text
 /plugin marketplace add kieetnvt/lesson-stage
 /plugin install lesson-stage@lesson-stage
+```
+
+Nếu gặp lỗi "`/plugin` isn't available in this environment" (ví dụ trong extension VS Code hoặc
+JetBrains), chạy hai bước đó bằng lệnh shell trong terminal, rồi mở lại phiên Claude trong extension:
+
+```bash
+claude plugin marketplace add kieetnvt/lesson-stage
+claude plugin install lesson-stage@lesson-stage
+claude plugin list          # kiểm tra lesson-stage đã được cài và bật
 ```
 
 Hoặc tự chép thư mục `skills/lesson-stage/` vào nơi agent tìm skill:
